@@ -388,6 +388,7 @@ HEAD = Template("""<!doctype html>
 <meta name="twitter:title" content="$title">
 <meta name="twitter:description" content="$desc">
 <meta name="twitter:image" content="$og_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="$site_name" href="/feed.xml">
@@ -465,9 +466,6 @@ def page(title, desc, canonical, content, body_class="", og_type="website", og_i
         head_extra=head_extra, body_class=body_class,
         css_ver=VER["css"], js_ver=VER["js"],
     )
-    nav_links = "".join(
-        f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
-    ) + '<a href="/about/">소개</a>'
     nav_links = "\n      ".join([
         f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
     ] + ['<a href="/about/">소개</a>'])
