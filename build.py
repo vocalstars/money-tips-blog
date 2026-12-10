@@ -14,6 +14,7 @@ dist/               : 결과물. 이 폴더를 그대로 커밋하면 Cloudflare
 """
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -28,6 +29,9 @@ CONTENT = ROOT / "content"
 STATIC = ROOT / "static"
 DIST = ROOT / "dist"
 FONT_PATH = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
+
+# 정적 자원 캐시 무효화용 버전 값 (main()에서 파일 해시로 채운다)
+VER = {"css": "1", "js": "1"}
 
 SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
 CATS = {c["slug"]: c for c in SITE["categories"]}
@@ -372,7 +376,7 @@ HEAD = Template("""<!doctype html>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="$site_name" href="/feed.xml">
-<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/site.css?v=$css_ver">
 <script>(function(){try{var t=localStorage.getItem('mp-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(err){}})();</script>
 $head_extra
 </head>
@@ -443,7 +447,7 @@ FOOTER = Template("""<footer class="site-foot">
     <p><a href="mailto:$contact_email">$contact_email</a></p>
   </div>
 </footer>
-<script src="/assets/js/site.js" defer></script>
+<script src="/assets/js/site.js?v=$js_ver" defer></script>
 </body>
 </html>
 """)
@@ -456,12 +460,14 @@ def page(title, desc, canonical, content, body_class="", og_type="website", og_i
         author=e(SITE["author"]), theme_color=SITE["theme_color"], og_type=og_type,
         site_name=e(SITE["name"]), locale=SITE["locale"], og_image=e(og_image),
         head_extra=head_extra, body_class=body_class,
+        css_ver=VER["css"], js_ver=VER["js"],
     )
     out += NAV.substitute(site_name=SITE["name"], tagline=SITE["tagline"])
     out += content
     out += FOOTER.substitute(
         site_name=SITE["name"], description=e(SITE["description"]),
         contact_email=SITE["contact_email"],
+        css_ver=VER["css"], js_ver=VER["js"],
     )
     return out
 
@@ -919,7 +925,9 @@ def main():
         shutil.rmtree(DIST)
     DIST.mkdir(parents=True)
 
-    # 정적 자원
+    # 정적 자원 (CSS/JS는 내용 해시를 붙여 캐시를 무효화한다)
+    VER["css"] = hashlib.md5((STATIC / "css" / "site.css").read_bytes()).hexdigest()[:8]
+    VER["js"] = hashlib.md5((STATIC / "js" / "site.js").read_bytes()).hexdigest()[:8]
     shutil.copytree(STATIC, DIST / "assets", dirs_exist_ok=False)
 
     posts = load_posts()
