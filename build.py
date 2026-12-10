@@ -296,19 +296,34 @@ def make_cover(post, path: Path, force=False):
     draw.text((90, 84), kicker, font=font(30), fill=(255, 255, 255, 210))
 
     title = post["title"]
-    f_title = font(64)
+    f_title = font(62)
+    max_w = W - 190
     lines, cur = [], ""
-    for ch in title:
-        if draw.textlength(cur + ch, font=f_title) > W - 190:
+    for word in title.split(" "):
+        cand = (cur + " " + word).strip()
+        if draw.textlength(cand, font=f_title) <= max_w:
+            cur = cand
+            continue
+        if cur:
             lines.append(cur)
-            cur = ch
+            cur = word
         else:
-            cur += ch
+            cur = word
+        # 단어 하나가 한 줄을 넘으면 글자 단위로 쪼갠다
+        if draw.textlength(cur, font=f_title) > max_w:
+            piece = ""
+            for ch in cur:
+                if draw.textlength(piece + ch, font=f_title) > max_w:
+                    lines.append(piece)
+                    piece = ch
+                else:
+                    piece += ch
+            cur = piece
     if cur:
         lines.append(cur)
     if len(lines) > 4:
         lines = lines[:4]
-        lines[-1] = lines[-1][: max(1, len(lines[-1]) - 1)] + "…"
+        lines[-1] = lines[-1][:-1] + "…"
     y = 210
     for ln in lines:
         draw.text((90, y), ln, font=f_title, fill=(255, 255, 255))
