@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-머니픽 정적 블로그 빌더
+IdeaWider 정적 블로그 빌더
 
     python3 build.py                      # dist/ 생성
     python3 build.py --base-url https://xxx.pages.dev
@@ -421,7 +421,7 @@ $head_extra
 NAV = Template("""<header class="site-head">
   <div class="wrap site-head__inner">
     <a class="brand" href="/">
-      <span class="brand__mark" aria-hidden="true">M</span>
+      <span class="brand__mark" aria-hidden="true">I</span>
       <span class="brand__text"><strong>$site_name</strong><em>$tagline</em></span>
     </a>
     <nav class="nav" aria-label="주요 메뉴">
@@ -984,10 +984,10 @@ def main():
         (d / "index.html").write_text(build_post(p, posts), encoding="utf-8")
 
     pages = [
-        ("about", "소개", "머니픽이 무엇을 다루고 어떤 원칙으로 쓰는지 소개합니다.", "about"),
-        ("privacy", "개인정보처리방침", "머니픽의 개인정보처리방침입니다. 쿠키, 구글 애드센스 광고, 제3자 제공에 대해 안내합니다.", "privacy"),
-        ("terms", "이용약관", "머니픽 이용약관입니다.", "terms"),
-        ("contact", "문의하기", "머니픽에 글 제보, 오류 정정, 제휴 문의를 보내는 방법을 안내합니다.", "contact"),
+        ("about", "소개", "IdeaWider가 무엇을 다루고 어떤 원칙으로 쓰는지 소개합니다.", "about"),
+        ("privacy", "개인정보처리방침", "IdeaWider의 개인정보처리방침입니다. 쿠키, 구글 애드센스 광고, 제3자 제공에 대해 안내합니다.", "privacy"),
+        ("terms", "이용약관", "IdeaWider 이용약관입니다.", "terms"),
+        ("contact", "문의하기", "IdeaWider에 글 제보, 오류 정정, 제휴 문의를 보내는 방법을 안내합니다.", "contact"),
     ]
     for name, title, desc, path in pages:
         d = DIST / path

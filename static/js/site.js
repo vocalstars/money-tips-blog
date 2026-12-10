@@ -1,4 +1,4 @@
-/* 머니픽 — 공통 스크립트 (테마, 메뉴, 검색, 공유, 문의 폼) */
+/* IdeaWider — 공통 스크립트 (테마, 메뉴, 검색, 공유, 문의 폼) */
 (function () {
   "use strict";
 
@@ -95,7 +95,7 @@
       var kind = (form.elements.kind || {}).value || "문의";
       var email = (form.elements.email || {}).value || "";
       var message = (form.elements.message || {}).value || "";
-      var subject = "[머니픽] " + kind + (email ? " — " + email : "");
+      var subject = "[IdeaWider] " + kind + (email ? " — " + email : "");
       var body = message + "\n\n---\n회신 받을 이메일: " + email + "\n보낸 페이지: " + window.location.href;
       window.location.href =
         "mailto:ideawider@gmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
