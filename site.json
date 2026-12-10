@@ -12,6 +12,10 @@
   "adsense_client": "ca-pub-0000000000000000",
   "ads_txt_pub": "pub-0000000000000000",
   "theme_color": "#0f766e",
+  "verification": {
+    "google": "Vw5bE4buKO6Wba1fBPMEqfKneHj9r31q5aix4wcdeTY",
+    "naver": "716fc91a0b38a735a17bb9d4367eae504be5e798"
+  },
   "categories": [
     {
       "slug": "ai",

@@ -404,6 +404,21 @@ def make_og_default(path: Path):
 # ---------------------------------------------------------------- 템플릿
 
 
+def verify_meta() -> str:
+    """검색엔진 소유확인 메타태그.
+
+    site.json 의 verification 값에서 만들어 모든 페이지 <head> 에 넣는다.
+    재빌드해도 사라지지 않도록 템플릿이 아니라 여기서 관리한다.
+    """
+    v = SITE.get("verification") or {}
+    lines = []
+    if v.get("google"):
+        lines.append(f'<meta name="google-site-verification" content="{e(v["google"])}">')
+    if v.get("naver"):
+        lines.append(f'<meta name="naver-site-verification" content="{e(v["naver"])}">')
+    return "\n".join(lines)
+
+
 HEAD = Template("""<!doctype html>
 <html lang="$lang">
 <head>
@@ -413,6 +428,7 @@ HEAD = Template("""<!doctype html>
 <meta name="description" content="$desc">
 <link rel="canonical" href="$canonical">
 <meta name="robots" content="index, follow, max-image-preview:large">
+$verify_meta
 <meta name="author" content="$author">
 <meta name="theme-color" content="$theme_color">
 <meta property="og:type" content="$og_type">
@@ -503,7 +519,7 @@ def page(title, desc, canonical, content, body_class="", og_type="website", og_i
         lang=SITE["lang"], title=e(title), desc=e(desc), canonical=canonical,
         author=e(SITE["author"]), theme_color=SITE["theme_color"], og_type=og_type,
         site_name=e(SITE["name"]), locale=SITE["locale"], og_image=e(og_image),
-        head_extra=head_extra, body_class=body_class,
+        head_extra=head_extra, body_class=body_class, verify_meta=verify_meta(),
         css_ver=VER["css"], js_ver=VER["js"], img_q=IMG_Q,
     )
     nav_links = "\n      ".join([
