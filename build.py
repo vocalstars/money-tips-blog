@@ -943,6 +943,8 @@ def main():
     VER["css"] = hashlib.md5((STATIC / "css" / "site.css").read_bytes()).hexdigest()[:8]
     VER["js"] = hashlib.md5((STATIC / "js" / "site.js").read_bytes()).hexdigest()[:8]
     shutil.copytree(STATIC, DIST / "assets", dirs_exist_ok=False)
+    if (ROOT / "favicon.ico").exists():
+        shutil.copy2(ROOT / "favicon.ico", DIST / "favicon.ico")
 
     posts = load_posts()
     if not posts:
