@@ -1,0 +1,964 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+머니픽 정적 블로그 빌더
+
+    python3 build.py                      # dist/ 생성
+    python3 build.py --base-url https://xxx.pages.dev
+
+content/posts/*.md  : 글 (맨 위 front matter + 본문 마크다운)
+content/pages/*.md  : 소개 / 개인정보처리방침 / 이용약관 / 문의
+static/             : css, js, 이미지, ads.txt 등 그대로 복사할 파일
+dist/               : 결과물. 이 폴더를 그대로 커밋하면 Cloudflare Pages에서
+                      Framework=None, Output directory=dist 로 바로 서빙된다.
+"""
+
+import argparse
+import html
+import json
+import re
+import shutil
+import sys
+from datetime import date, datetime
+from pathlib import Path
+from string import Template
+
+ROOT = Path(__file__).resolve().parent
+CONTENT = ROOT / "content"
+STATIC = ROOT / "static"
+DIST = ROOT / "dist"
+FONT_PATH = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
+
+SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
+CATS = {c["slug"]: c for c in SITE["categories"]}
+CAT_ORDER = [c["slug"] for c in SITE["categories"]]
+
+# ---------------------------------------------------------------- 유틸
+
+
+def e(text: str) -> str:
+    return html.escape(str(text), quote=True)
+
+
+def strip_tags(s: str) -> str:
+    return re.sub(r"<[^>]+>", "", s)
+
+
+def korean_len(s: str) -> int:
+    return len(re.sub(r"\s+", "", strip_tags(s)))
+
+
+def reading_minutes(body_html: str) -> int:
+    # 한국어 기준 분당 약 450자(공백 제외)로 잡는다.
+    return max(1, round(korean_len(body_html) / 450))
+
+
+def date_ko(d: str) -> str:
+    y, m, dd = d.split("-")
+    return f"{y}.{m}.{dd}"
+
+
+def date_rfc822(d: str) -> str:
+    dt = datetime.strptime(d, "%Y-%m-%d")
+    return dt.strftime("%a, %d %b %Y 09:00:00 +0900")
+
+
+# ---------------------------------------------------------------- front matter
+
+
+def parse_front_matter(text: str):
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text
+    raw, body = parts[1], parts[2]
+    meta, key = {}, None
+    for line in raw.splitlines():
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        if line.startswith((" ", "\t")) and key:
+            meta[key] = f"{meta[key]} {line.strip()}".strip()
+            continue
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        k, v = k.strip(), v.strip()
+        key = k
+        if v.startswith("[") and v.endswith("]"):
+            meta[k] = [x.strip() for x in v[1:-1].split(",") if x.strip()]
+        elif v.lower() in ("true", "false"):
+            meta[k] = v.lower() == "true"
+        else:
+            meta[k] = v.strip('"').strip("'")
+    return meta, body.lstrip("\n")
+
+
+# ---------------------------------------------------------------- markdown
+
+INLINE_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+INLINE_BOLD = re.compile(r"\*\*(.+?)\*\*")
+INLINE_CODE = re.compile(r"`([^`]+)`")
+
+
+def inline(text: str) -> str:
+    out = e(text)
+    out = INLINE_LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', out)
+    out = INLINE_BOLD.sub(r"<strong>\1</strong>", out)
+    out = INLINE_CODE.sub(r"<code>\1</code>", out)
+    return out
+
+
+def md_to_html(md: str):
+    """지원 범위: 제목, 문단, 목록, 표, 인용, 구분선, 코드블록, 자주 묻는 질문."""
+    lines = md.splitlines()
+    out, toc, faqs = [], [], []
+    i, n = 0, len(lines)
+    sec = 0
+    faq_mode = False
+    cur_faq = None
+
+    def close_faq_item():
+        nonlocal cur_faq
+        if cur_faq is not None:
+            out.append(cur_faq["answer"].strip())
+            out.append("</div></details>")
+            faqs.append({"q": cur_faq["q"], "a": strip_tags(cur_faq["answer"]).strip()})
+            cur_faq = None
+
+    while i < n:
+        line = lines[i]
+        s = line.strip()
+
+        if not s:
+            i += 1
+            continue
+
+        # 코드 블록
+        if s.startswith("```"):
+            i += 1
+            buf = []
+            while i < n and not lines[i].strip().startswith("```"):
+                buf.append(e(lines[i]))
+                i += 1
+            i += 1
+            out.append("<pre><code>" + "\n".join(buf) + "</code></pre>")
+            continue
+
+        # 제목
+        if s.startswith("#"):
+            level = len(s) - len(s.lstrip("#"))
+            text = s[level:].strip()
+            if level == 2:
+                if faq_mode:
+                    close_faq_item()
+                if "자주 묻는 질문" in text or text.upper().startswith("FAQ"):
+                    faq_mode = True
+                    out.append(f'<h2 id="faq">{inline(text)}</h2>')
+                    i += 1
+                    continue
+                faq_mode = False
+                sec += 1
+                hid = f"sec-{sec}"
+                toc.append({"id": hid, "text": text})
+                out.append(f'<h2 id="{hid}">{inline(text)}</h2>')
+                i += 1
+                continue
+            if level == 3:
+                if faq_mode:
+                    close_faq_item()
+                    cur_faq = {"q": text, "answer": ""}
+                    out.append(
+                        '<details class="faq"><summary>'
+                        + inline(text)
+                        + "</summary><div class=\"faq__a\">"
+                    )
+                    i += 1
+                    continue
+                out.append(f"<h3>{inline(text)}</h3>")
+                i += 1
+                continue
+            out.append(f"<h{level}>{inline(text)}</h{level}>")
+            i += 1
+            continue
+
+        # 구분선
+        if s in ("---", "***", "___"):
+            if faq_mode:
+                close_faq_item()
+            out.append("<hr>")
+            i += 1
+            continue
+
+        # 표
+        if s.startswith("|") and i + 1 < n and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
+            header = [c.strip() for c in s.strip("|").split("|")]
+            i += 2
+            rows = []
+            while i < n and lines[i].strip().startswith("|"):
+                rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            t = ['<div class="table-wrap"><table><thead><tr>']
+            t += [f"<th>{inline(h)}</th>" for h in header]
+            t.append("</tr></thead><tbody>")
+            for r in rows:
+                t.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>")
+            t.append("</tbody></table></div>")
+            block = "".join(t)
+            if cur_faq:
+                cur_faq["answer"] += block
+            else:
+                out.append(block)
+            continue
+
+        # 인용
+        if s.startswith(">"):
+            buf = []
+            while i < n and lines[i].strip().startswith(">"):
+                buf.append(inline(lines[i].strip()[1:].strip()))
+                i += 1
+            block = '<blockquote><p>' + "<br>".join(buf) + "</p></blockquote>"
+            if cur_faq:
+                cur_faq["answer"] += block
+            else:
+                out.append(block)
+            continue
+
+        # 목록
+        if re.match(r"^[-*]\s+", s) or re.match(r"^\d+\.\s+", s):
+            ordered = bool(re.match(r"^\d+\.\s+", s))
+            items = []
+            while i < n and (re.match(r"^[-*]\s+", lines[i].strip()) or re.match(r"^\d+\.\s+", lines[i].strip())):
+                items.append(re.sub(r"^([-*]|\d+\.)\s+", "", lines[i].strip()))
+                i += 1
+            tag = "ol" if ordered else "ul"
+            block = f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>"
+            if cur_faq:
+                cur_faq["answer"] += block
+            else:
+                out.append(block)
+            continue
+
+        # 문단
+        buf = []
+        while i < n:
+            cur = lines[i].strip()
+            if not cur or cur.startswith("#") or cur.startswith("|") or cur.startswith(">") \
+                    or re.match(r"^[-*]\s+", cur) or re.match(r"^\d+\.\s+", cur) or cur.startswith("```"):
+                break
+            buf.append(cur)
+            i += 1
+        para = inline(" ".join(buf))
+        if cur_faq:
+            cur_faq["answer"] += f"<p>{para}</p>"
+        else:
+            out.append(f"<p>{para}</p>")
+
+    close_faq_item()
+    return "\n".join(out), toc, faqs
+
+
+# ---------------------------------------------------------------- 표지 이미지
+
+
+def make_cover(post, path: Path, force=False):
+    if path.exists() and not force:
+        return
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return
+    W, H = 1200, 630
+    color = CATS[post["category"]]["color"]
+    base = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+    img = Image.new("RGB", (W, H), base)
+    draw = ImageDraw.Draw(img, "RGBA")
+    for y in range(H):
+        f = y / H
+        r = int(base[0] * (1 - f * 0.55) + 8 * f * 0.55)
+        g = int(base[1] * (1 - f * 0.55) + 12 * f * 0.55)
+        b = int(base[2] * (1 - f * 0.55) + 20 * f * 0.55)
+        draw.line([(0, y), (W, y)], fill=(r, g, b))
+    draw.ellipse([W - 380, -180, W + 160, 360], fill=(255, 255, 255, 26))
+    draw.ellipse([-160, H - 260, 320, H + 180], fill=(255, 255, 255, 18))
+
+    def font(size):
+        try:
+            return ImageFont.truetype(FONT_PATH, size)
+        except Exception:
+            return ImageFont.load_default()
+
+    kicker = f'{SITE["name"]}  ·  {CATS[post["category"]]["name"]}'
+    draw.text((90, 84), kicker, font=font(30), fill=(255, 255, 255, 210))
+
+    title = post["title"]
+    f_title = font(64)
+    lines, cur = [], ""
+    for ch in title:
+        if draw.textlength(cur + ch, font=f_title) > W - 190:
+            lines.append(cur)
+            cur = ch
+        else:
+            cur += ch
+    if cur:
+        lines.append(cur)
+    if len(lines) > 4:
+        lines = lines[:4]
+        lines[-1] = lines[-1][: max(1, len(lines[-1]) - 1)] + "…"
+    y = 210
+    for ln in lines:
+        draw.text((90, y), ln, font=f_title, fill=(255, 255, 255))
+        y += 88
+
+    draw.line([(90, H - 130), (90 + 90, H - 130)], fill=(255, 255, 255, 200), width=6)
+    draw.text((90, H - 100), f'{date_ko(post["date"])}  ·  {post["minutes"]}분 읽기',
+              font=font(28), fill=(255, 255, 255, 190))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, "PNG", optimize=True)
+
+
+def make_og_default(path: Path):
+    if path.exists():
+        return
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), (15, 118, 110))
+    draw = ImageDraw.Draw(img, "RGBA")
+    for y in range(H):
+        f = y / H
+        draw.line([(0, y), (W, y)], fill=(int(15 - 8 * f), int(118 - 100 * f), int(110 - 90 * f)))
+    draw.ellipse([W - 420, -220, W + 120, 320], fill=(255, 255, 255, 22))
+    try:
+        f1 = ImageFont.truetype(FONT_PATH, 96)
+        f2 = ImageFont.truetype(FONT_PATH, 40)
+    except Exception:
+        f1 = f2 = ImageFont.load_default()
+    draw.text((90, 210), SITE["name"], font=f1, fill=(255, 255, 255))
+    draw.text((90, 340), SITE["tagline"], font=f2, fill=(255, 255, 255, 220))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, "PNG", optimize=True)
+
+
+# ---------------------------------------------------------------- 템플릿
+
+
+HEAD = Template("""<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>$title</title>
+<meta name="description" content="$desc">
+<link rel="canonical" href="$canonical">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="$author">
+<meta name="theme-color" content="$theme_color">
+<meta property="og:type" content="$og_type">
+<meta property="og:site_name" content="$site_name">
+<meta property="og:locale" content="$locale">
+<meta property="og:title" content="$title">
+<meta property="og:description" content="$desc">
+<meta property="og:url" content="$canonical">
+<meta property="og:image" content="$og_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="$title">
+<meta name="twitter:description" content="$desc">
+<meta name="twitter:image" content="$og_image">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="$site_name" href="/feed.xml">
+<link rel="stylesheet" href="/assets/css/site.css">
+<script>(function(){try{var t=localStorage.getItem('mp-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(err){}})();</script>
+$head_extra
+</head>
+<body class="$body_class">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+""")
+
+NAV = Template("""<header class="site-head">
+  <div class="wrap site-head__inner">
+    <a class="brand" href="/">
+      <span class="brand__mark" aria-hidden="true">M</span>
+      <span class="brand__text"><strong>$site_name</strong><em>$tagline</em></span>
+    </a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="/category/subsidy/" data-cat="subsidy">지원금·혜택</a>
+      <a href="/category/saving/" data-cat="saving">생활·절약</a>
+      <a href="/category/invest/" data-cat="invest">재테크·투자</a>
+      <a href="/category/sidejob/" data-cat="sidejob">AI·부업</a>
+      <a href="/about/">소개</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="다크 모드 전환" aria-pressed="false">
+      <span class="theme-toggle__sun" aria-hidden="true">☀</span>
+      <span class="theme-toggle__moon" aria-hidden="true">☾</span>
+    </button>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">메뉴</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="모바일 메뉴" hidden>
+    <a href="/category/subsidy/">지원금·혜택</a>
+    <a href="/category/saving/">생활·절약</a>
+    <a href="/category/invest/">재테크·투자</a>
+    <a href="/category/sidejob/">AI·부업</a>
+    <a href="/about/">소개</a>
+    <a href="/contact/">문의하기</a>
+  </nav>
+</header>
+""")
+
+FOOTER = Template("""<footer class="site-foot">
+  <div class="wrap site-foot__inner">
+    <div class="site-foot__about">
+      <strong>$site_name</strong>
+      <p>$description</p>
+    </div>
+    <div class="site-foot__links">
+      <div>
+        <h2>둘러보기</h2>
+        <ul>
+          <li><a href="/category/subsidy/">지원금·혜택</a></li>
+          <li><a href="/category/saving/">생활·절약</a></li>
+          <li><a href="/category/invest/">재테크·투자</a></li>
+          <li><a href="/category/sidejob/">AI·부업</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>사이트</h2>
+        <ul>
+          <li><a href="/about/">소개</a></li>
+          <li><a href="/contact/">문의하기</a></li>
+          <li><a href="/privacy/">개인정보처리방침</a></li>
+          <li><a href="/terms/">이용약관</a></li>
+          <li><a href="/feed.xml">RSS</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="wrap site-foot__bottom">
+    <p>© <span data-year>2026</span> $site_name. 본 사이트의 글은 정보 제공을 목적으로 하며, 투자 권유나 법률·세무 자문이 아닙니다.</p>
+    <p><a href="mailto:$contact_email">$contact_email</a></p>
+  </div>
+</footer>
+<script src="/assets/js/site.js" defer></script>
+</body>
+</html>
+""")
+
+
+def page(title, desc, canonical, content, body_class="", og_type="website", og_image=None, head_extra=""):
+    og_image = og_image or f'{SITE["base_url"]}/assets/img/og-default.png'
+    out = HEAD.substitute(
+        lang=SITE["lang"], title=e(title), desc=e(desc), canonical=canonical,
+        author=e(SITE["author"]), theme_color=SITE["theme_color"], og_type=og_type,
+        site_name=e(SITE["name"]), locale=SITE["locale"], og_image=e(og_image),
+        head_extra=head_extra, body_class=body_class,
+    )
+    out += NAV.substitute(site_name=SITE["name"], tagline=SITE["tagline"])
+    out += content
+    out += FOOTER.substitute(
+        site_name=SITE["name"], description=e(SITE["description"]),
+        contact_email=SITE["contact_email"],
+    )
+    return out
+
+
+def jsonld(obj) -> str:
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False) + "</script>"
+
+
+AD_SLOT = Template("""      <!-- 광고 자리: 애드센스 승인 후 아래 주석을 풀고 광고 단위 코드를 붙여넣으세요.
+      <ins class="adsbygoogle" style="display:block" data-ad-client="$client"
+           data-ad-slot="0000000000" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle=window.adsbygoogle||[]).push({});</script>
+      -->
+      <div class="ad-slot ad-slot--$kind" aria-hidden="true"></div>""")
+
+
+def ad_slot(kind="in-article") -> str:
+    return AD_SLOT.substitute(client=SITE["adsense_client"], kind=kind)
+
+
+# ---------------------------------------------------------------- 글 로딩
+
+
+def load_posts():
+    posts = []
+    for p in sorted((CONTENT / "posts").glob("*.md")):
+        meta, body = parse_front_matter(p.read_text(encoding="utf-8"))
+        body_html, toc, faqs = md_to_html(body)
+        post = {
+            "title": meta.get("title", p.stem),
+            "slug": meta.get("slug", p.stem),
+            "category": meta.get("category", CAT_ORDER[0]),
+            "date": str(meta.get("date", date.today().isoformat())),
+            "updated": str(meta.get("updated", meta.get("date", date.today().isoformat()))),
+            "description": meta.get("description", ""),
+            "tags": meta.get("tags", []),
+            "youtube": meta.get("youtube", ""),
+            "shorts": meta.get("shorts", ""),
+            "featured": bool(meta.get("featured", False)),
+            "html": body_html,
+            "toc": toc,
+            "faqs": faqs,
+            "minutes": reading_minutes(body_html),
+            "body": body,
+        }
+        if post["category"] not in CATS:
+            raise SystemExit(f"{p}: 알 수 없는 카테고리 {post['category']}")
+        posts.append(post)
+    posts.sort(key=lambda x: (x["date"], x["slug"]), reverse=True)
+    return posts
+
+
+def load_page(name):
+    p = CONTENT / "pages" / f"{name}.md"
+    meta, body = parse_front_matter(p.read_text(encoding="utf-8"))
+    body_html, _toc, _faqs = md_to_html(body)
+    return meta, body_html
+
+
+# ---------------------------------------------------------------- 카드
+
+
+def post_card(post, eager=False):
+    cat = CATS[post["category"]]
+    img = f'/assets/img/posts/{post["slug"]}.png'
+    return f"""<article class="card" data-category="{post['category']}" data-title="{e(post['title'])}">
+  <a class="card__link" href="/posts/{post['slug']}/">
+    <span class="card__media"><img src="{img}" alt="" width="1200" height="630" {'loading="eager"' if eager else 'loading="lazy"'} decoding="async"></span>
+    <span class="card__body">
+      <span class="tag" style="--tag:{cat['color']}">{e(cat['name'])}</span>
+      <span class="card__title">{e(post['title'])}</span>
+      <span class="card__desc">{e(post['description'])}</span>
+      <span class="card__meta"><time datetime="{post['date']}">{date_ko(post['date'])}</time><span aria-hidden="true">·</span><span>{post['minutes']}분 읽기</span></span>
+    </span>
+  </a>
+</article>"""
+
+
+CAT_CHIPS = Template("""<ul class="chips" role="list">
+  <li><a class="chip" href="/">전체 <span class="chip__count">$total</span></a></li>
+  $items
+</ul>""")
+
+
+def cat_chips(counts, active=None):
+    items = []
+    for slug in CAT_ORDER:
+        c = CATS[slug]
+        cls = "chip chip--active" if slug == active else "chip"
+        items.append(
+            f'<li><a class="{cls}" href="/category/{slug}/" style="--tag:{c["color"]}">'
+            f'{e(c["name"])} <span class="chip__count">{counts.get(slug, 0)}</span></a></li>'
+        )
+    return CAT_CHIPS.substitute(total=sum(counts.values()), items="".join(items))
+
+
+# ---------------------------------------------------------------- 본문 페이지
+
+
+def build_home(posts):
+    counts = {s: 0 for s in CAT_ORDER}
+    for p in posts:
+        counts[p["category"]] += 1
+    latest = posts[0] if posts else None
+    rest = posts[1:]
+
+    hero = f"""<section class="hero">
+  <div class="wrap hero__inner">
+    <p class="hero__kicker">돈 되는 정보만 골라 담았습니다</p>
+    <h1 class="hero__title">지원금부터 세액공제까지,<br>확인하고 신청하면 남는 돈</h1>
+    <p class="hero__desc">{e(SITE['description'])}</p>
+    {cat_chips(counts)}
+  </div>
+</section>"""
+
+    feat = ""
+    if latest:
+        cat = CATS[latest["category"]]
+        feat = f"""<section class="section">
+  <div class="wrap">
+    <div class="section__head"><h2>이번 주 먼저 볼 글</h2><a class="more" href="/category/{cat['slug']}/">더 보기 →</a></div>
+    <article class="feature" data-category="{latest['category']}">
+      <a class="feature__link" href="/posts/{latest['slug']}/">
+        <span class="feature__media"><img src="/assets/img/posts/{latest['slug']}.png" alt="" width="1200" height="630" decoding="async"></span>
+        <span class="feature__body">
+          <span class="tag" style="--tag:{cat['color']}">{e(cat['name'])}</span>
+          <span class="feature__title">{e(latest['title'])}</span>
+          <span class="feature__desc">{e(latest['description'])}</span>
+          <span class="card__meta"><time datetime="{latest['date']}">{date_ko(latest['date'])}</time><span aria-hidden="true">·</span><span>{latest['minutes']}분 읽기</span></span>
+        </span>
+      </a>
+    </article>
+  </div>
+</section>"""
+
+    grid = f"""<section class="section">
+  <div class="wrap">
+    <div class="section__head">
+      <h2>최신 글</h2>
+      <input class="search" type="search" placeholder="제목으로 찾기" aria-label="글 제목 검색" data-filter-input>
+    </div>
+    {ad_slot('leaderboard')}
+    <div class="grid" data-filter-list>
+      {"".join(post_card(p) for p in rest)}
+    </div>
+    <p class="empty" data-empty hidden>검색 결과가 없습니다.</p>
+  </div>
+</section>"""
+
+    cats = """<section class="section section--cats">
+  <div class="wrap">
+    <div class="section__head"><h2>주제별로 보기</h2></div>
+    <div class="cat-grid">"""
+    for slug in CAT_ORDER:
+        c = CATS[slug]
+        cats += f"""<a class="cat-card" href="/category/{slug}/" style="--tag:{c['color']}">
+        <strong>{e(c['name'])}</strong>
+        <span>{e(c['desc'])}</span>
+        <em>{counts[slug]}편</em>
+      </a>"""
+    cats += "</div></div></section>"
+
+    content = f'<main id="main">{hero}{feat}{grid}{cats}</main>'
+    head_extra = jsonld({
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        "name": SITE["name"],
+        "description": SITE["description"],
+        "url": SITE["base_url"] + "/",
+        "inLanguage": "ko",
+        "publisher": {"@type": "Organization", "name": SITE["name"], "url": SITE["base_url"] + "/"},
+        "blogPost": [{
+            "@type": "BlogPosting",
+            "headline": p["title"],
+            "url": f'{SITE["base_url"]}/posts/{p["slug"]}/',
+            "datePublished": p["date"],
+        } for p in posts[:10]],
+    })
+    return page(
+        f'{SITE["name"]} — {SITE["tagline"]}',
+        SITE["description"],
+        SITE["base_url"] + "/",
+        content,
+        body_class="page-home",
+        head_extra=head_extra,
+    )
+
+
+def build_category(slug, posts):
+    cat = CATS[slug]
+    counts = {s: 0 for s in CAT_ORDER}
+    for p in posts:
+        counts[p["category"]] += 1
+    items = [p for p in posts if p["category"] == slug]
+    cards = "".join(post_card(p, eager=(i == 0)) for i, p in enumerate(items)) or \
+        '<p class="empty">아직 이 주제의 글이 없습니다. 곧 채워집니다.</p>'
+    content = f"""<main id="main">
+<nav class="crumb" aria-label="위치"><a href="/">홈</a><span aria-hidden="true">/</span><span>{e(cat['name'])}</span></nav>
+<section class="section">
+  <div class="wrap">
+    <div class="section__head section__head--stack">
+      <h1>{e(cat['name'])}</h1>
+      <p class="section__desc">{e(cat['desc'])}</p>
+    </div>
+    {cat_chips(counts, active=slug)}
+    {ad_slot('leaderboard')}
+    <div class="grid">{cards}</div>
+  </div>
+</section>
+</main>"""
+    title = f'{cat["name"]} 글 모음 — {SITE["name"]}'
+    return page(title, cat["desc"], f'{SITE["base_url"]}/category/{slug}/', content,
+                body_class="page-category")
+
+
+def build_post(post, posts):
+    cat = CATS[post["category"]]
+    related = [p for p in posts if p["category"] == post["category"] and p["slug"] != post["slug"]][:3]
+    if len(related) < 3:
+        related += [p for p in posts if p["slug"] != post["slug"] and p not in related][: 3 - len(related)]
+
+    toc = ""
+    if len(post["toc"]) >= 2:
+        toc = '<nav class="toc" aria-label="목차"><p class="toc__title">목차</p><ol>' + "".join(
+            f'<li><a href="#{h["id"]}">{e(h["text"])}</a></li>' for h in post["toc"]) + "</ol></nav>"
+
+    video = ""
+    if post["youtube"]:
+        vid = e(post["youtube"])
+        video = f"""<section class="video">
+  <h2>영상으로 보기</h2>
+  <div class="video__frame"><iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="{e(post['title'])} 영상" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+</section>"""
+    if post["shorts"]:
+        sid = e(post["shorts"])
+        video += f"""<section class="video video--shorts">
+  <h2>쇼츠로 30초 요약</h2>
+  <div class="video__frame video__frame--shorts"><iframe src="https://www.youtube-nocookie.com/embed/{sid}" title="{e(post['title'])} 쇼츠" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+</section>"""
+
+    faq_ld = ""
+    if post["faqs"]:
+        faq_ld = jsonld({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [{
+                "@type": "Question", "name": f["q"],
+                "acceptedAnswer": {"@type": "Answer", "text": f["a"]},
+            } for f in post["faqs"]],
+        })
+
+    ld = jsonld({
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": post["title"],
+        "description": post["description"],
+        "image": f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png',
+        "datePublished": post["date"],
+        "dateModified": post["updated"],
+        "inLanguage": "ko",
+        "author": {"@type": "Organization", "name": SITE["author"]},
+        "publisher": {"@type": "Organization", "name": SITE["name"], "url": SITE["base_url"] + "/"},
+        "mainEntityOfPage": {"@type": "WebPage", "@id": f'{SITE["base_url"]}/posts/{post["slug"]}/'},
+        "articleSection": cat["name"],
+        "keywords": ", ".join(post["tags"]) if post["tags"] else cat["name"],
+    }) + faq_ld + jsonld({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "홈", "item": SITE["base_url"] + "/"},
+            {"@type": "ListItem", "position": 2, "name": cat["name"], "item": f'{SITE["base_url"]}/category/{post["category"]}/'},
+            {"@type": "ListItem", "position": 3, "name": post["title"]},
+        ],
+    })
+
+    tags = ""
+    if post["tags"]:
+        tags = '<ul class="tags" role="list">' + "".join(f"<li>#{e(t)}</li>" for t in post["tags"]) + "</ul>"
+
+    content = f"""<main id="main">
+<nav class="crumb" aria-label="위치"><a href="/">홈</a><span aria-hidden="true">/</span><a href="/category/{post['category']}/">{e(cat['name'])}</a></nav>
+<article class="post">
+  <header class="post__head wrap wrap--narrow">
+    <a class="tag tag--lg" href="/category/{post['category']}/" style="--tag:{cat['color']}">{e(cat['name'])}</a>
+    <h1 class="post__title">{e(post['title'])}</h1>
+    <p class="post__desc">{e(post['description'])}</p>
+    <div class="post__meta">
+      <span class="post__author">{e(SITE['author'])}</span>
+      <time datetime="{post['date']}">{date_ko(post['date'])}</time>
+      <span>{post['minutes']}분 읽기</span>
+    </div>
+  </header>
+  <figure class="post__cover wrap wrap--narrow"><img src="/assets/img/posts/{post['slug']}.png" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
+  <div class="wrap post__layout">
+    <div class="post__main">
+      {toc}
+      <div class="prose">
+{post['html']}
+      </div>
+      {video}
+      <div class="share">
+        <span class="share__label">이 글이 도움이 됐다면</span>
+        <button class="share__btn" type="button" data-share="native">공유하기</button>
+        <button class="share__btn" type="button" data-share="copy">링크 복사</button>
+        <a class="share__btn" href="https://twitter.com/intent/tweet?text={e(post['title'])}&amp;url={SITE['base_url']}/posts/{post['slug']}/" target="_blank" rel="noopener nofollow">X</a>
+        <a class="share__btn" href="https://www.facebook.com/sharer/sharer.php?u={SITE['base_url']}/posts/{post['slug']}/" target="_blank" rel="noopener nofollow">페이스북</a>
+      </div>
+      {tags}
+      <aside class="notice">
+        <strong>확인해 두세요</strong>
+        <p>이 글은 공개된 제도와 공식 안내를 바탕으로 정리한 정보입니다. 금액·기한·요건은 개정되거나 개인 상황에 따라 달라질 수 있으니, 실제 신청 전에 국세청·금융회사·정부 포털의 최신 안내를 한 번 더 확인하세요. 투자 판단의 책임은 투자자 본인에게 있습니다.</p>
+      </aside>
+      {ad_slot('in-article')}
+    </div>
+    <aside class="post__side">
+      <div class="side-card">
+        <p class="side-card__title">이 블로그</p>
+        <p>{e(SITE['tagline'])}</p>
+        <a class="side-card__link" href="/about/">운영 원칙 보기 →</a>
+      </div>
+      {ad_slot('sidebar')}
+    </aside>
+  </div>
+</article>
+<section class="section section--related">
+  <div class="wrap">
+    <div class="section__head"><h2>함께 읽으면 좋은 글</h2></div>
+    <div class="grid grid--3">{"".join(post_card(p) for p in related)}</div>
+  </div>
+</section>
+</main>"""
+    return page(
+        f'{post["title"]} — {SITE["name"]}',
+        post["description"],
+        f'{SITE["base_url"]}/posts/{post["slug"]}/',
+        content,
+        body_class="page-post",
+        og_type="article",
+        og_image=f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png',
+        head_extra=ld,
+    )
+
+
+def build_static_page(name, title, desc, path, body_class="page-static"):
+    meta, body_html = load_page(name)
+    title = meta.get("title", title)
+    desc = meta.get("description", desc)
+    content = f"""<main id="main">
+<nav class="crumb" aria-label="위치"><a href="/">홈</a><span aria-hidden="true">/</span><span>{e(title)}</span></nav>
+<article class="wrap wrap--narrow static">
+  <h1>{e(title)}</h1>
+  <div class="prose">
+{body_html}
+  </div>
+</article>
+</main>"""
+    return page(f'{title} — {SITE["name"]}', desc, f'{SITE["base_url"]}/{path}', content, body_class=body_class)
+
+
+def build_404():
+    content = """<main id="main"><section class="section"><div class="wrap wrap--narrow" style="text-align:center;padding:80px 24px">
+<h1>페이지를 찾을 수 없습니다</h1>
+<p>주소가 바뀌었거나 지워진 글일 수 있습니다. 아래에서 다시 찾아보세요.</p>
+<p style="margin-top:24px"><a class="btn" href="/">홈으로 가기</a></p>
+</div></section></main>"""
+    return page("페이지를 찾을 수 없습니다 — " + SITE["name"], "요청한 페이지를 찾을 수 없습니다.",
+                SITE["base_url"] + "/404.html", content, body_class="page-404")
+
+
+# ---------------------------------------------------------------- 배포용 파일
+
+
+def build_feeds(posts):
+    urls = []
+    for p in posts:
+        urls.append((f'{SITE["base_url"]}/posts/{p["slug"]}/', p["updated"]))
+    for slug in CAT_ORDER:
+        urls.append((f'{SITE["base_url"]}/category/{slug}/', max([p["updated"] for p in posts if p["category"] == slug] or ["2026-01-01"])))
+    urls.append((SITE["base_url"] + "/", posts[0]["updated"] if posts else "2026-01-01"))
+    for path in ["about", "contact", "privacy", "terms"]:
+        urls.append((f'{SITE["base_url"]}/{path}/', "2026-12-10"))
+
+    items = "".join(
+        f"<url><loc>{e(u)}</loc><lastmod>{d}</lastmod></url>" for u, d in urls)
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + items + "</urlset>\n")
+    (DIST / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+
+    feed_items = ""
+    for p in posts[:20]:
+        feed_items += f"""<item>
+<title>{e(p['title'])}</title>
+<link>{SITE['base_url']}/posts/{p['slug']}/</link>
+<guid isPermaLink="true">{SITE['base_url']}/posts/{p['slug']}/</guid>
+<pubDate>{date_rfc822(p['date'])}</pubDate>
+<category>{e(CATS[p['category']]['name'])}</category>
+<description>{e(p['description'])}</description>
+</item>
+"""
+    feed = f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>{e(SITE['name'])}</title>
+<link>{SITE['base_url']}/</link>
+<description>{e(SITE['description'])}</description>
+<language>ko</language>
+<lastBuildDate>{date_rfc822(posts[0]['date']) if posts else ''}</lastBuildDate>
+{feed_items}</channel></rss>
+"""
+    (DIST / "feed.xml").write_text(feed, encoding="utf-8")
+
+
+def build_root_files():
+    robots = f"""User-agent: *
+Allow: /
+
+User-agent: Mediapartners-Google
+Allow: /
+
+Sitemap: {SITE['base_url']}/sitemap.xml
+"""
+    (DIST / "robots.txt").write_text(robots, encoding="utf-8")
+
+    ads = f"""# 광고 게시자 정보 (IAB ads.txt)
+# 애드센스에서 사이트 승인이 나면 '사이트 > ads.txt' 안내에 나오는
+# 게시자 ID(pub-로 시작하는 16자리)를 아래 두 줄에 그대로 붙여넣고
+# 맨 앞의 # 을 지우세요. 승인 전에는 주석 상태로 두는 것이 맞습니다.
+# google.com, {SITE['ads_txt_pub']}, DIRECT, f08c47fec0942fa0
+"""
+    (DIST / "ads.txt").write_text(ads, encoding="utf-8")
+
+    (DIST / "_headers").write_text(
+        """/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+""", encoding="utf-8")
+
+
+# ---------------------------------------------------------------- 메인
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base-url", help="배포 주소 (예: https://money-tips-blog.pages.dev)")
+    ap.add_argument("--force-covers", action="store_true")
+    args = ap.parse_args()
+    if args.base_url:
+        SITE["base_url"] = args.base_url.rstrip("/")
+
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    DIST.mkdir(parents=True)
+
+    # 정적 자원
+    shutil.copytree(STATIC, DIST / "assets", dirs_exist_ok=False)
+
+    posts = load_posts()
+    if not posts:
+        raise SystemExit("content/posts 에 글이 없습니다.")
+
+    for p in posts:
+        make_cover(p, DIST / "assets" / "img" / "posts" / f'{p["slug"]}.png', force=args.force_covers)
+    make_og_default(DIST / "assets" / "img" / "og-default.png")
+
+    (DIST / "index.html").write_text(build_home(posts), encoding="utf-8")
+    for slug in CAT_ORDER:
+        d = DIST / "category" / slug
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(build_category(slug, posts), encoding="utf-8")
+
+    for p in posts:
+        d = DIST / "posts" / p["slug"]
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(build_post(p, posts), encoding="utf-8")
+
+    pages = [
+        ("about", "소개", "머니픽이 무엇을 다루고 어떤 원칙으로 쓰는지 소개합니다.", "about"),
+        ("privacy", "개인정보처리방침", "머니픽의 개인정보처리방침입니다. 쿠키, 구글 애드센스 광고, 제3자 제공에 대해 안내합니다.", "privacy"),
+        ("terms", "이용약관", "머니픽 이용약관입니다.", "terms"),
+        ("contact", "문의하기", "머니픽에 글 제보, 오류 정정, 제휴 문의를 보내는 방법을 안내합니다.", "contact"),
+    ]
+    for name, title, desc, path in pages:
+        d = DIST / path
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.html").write_text(build_static_page(name, title, desc, path), encoding="utf-8")
+
+    (DIST / "404.html").write_text(build_404(), encoding="utf-8")
+    build_feeds(posts)
+    build_root_files()
+
+    print(f"빌드 완료: {DIST}")
+    print(f"  글 {len(posts)}편, 카테고리 {len(CAT_ORDER)}개, base_url={SITE['base_url']}")
+
+
+if __name__ == "__main__":
+    main()
