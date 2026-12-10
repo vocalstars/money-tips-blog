@@ -32,10 +32,32 @@ FONT_PATH = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
 
 # 정적 자원 캐시 무효화용 버전 값 (main()에서 파일 해시로 채운다)
 VER = {"css": "1", "js": "1"}
-
 SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
 CATS = {c["slug"]: c for c in SITE["categories"]}
 CAT_ORDER = [c["slug"] for c in SITE["categories"]]
+
+
+def image_version() -> str:
+    """이미지·아이콘 URL 뒤에 붙일 버전 값.
+
+    /assets/* 는 immutable 로 1년 캐시되기 때문에, 브랜드·표지가 바뀌면
+    주소가 함께 바뀌어야 기존 방문자에게도 새 이미지가 보인다.
+    """
+    h = hashlib.md5()
+    h.update(json.dumps(
+        [SITE["name"], SITE["tagline"], [c["color"] for c in SITE["categories"]]],
+        ensure_ascii=False,
+    ).encode("utf-8"))
+    for p in sorted((CONTENT / "posts").glob("*.md")):
+        h.update(p.read_bytes())
+    for f in (STATIC / "favicon.svg", STATIC / "apple-touch-icon.png", ROOT / "favicon.ico"):
+        if f.exists():
+            h.update(f.read_bytes())
+    return h.hexdigest()[:8]
+
+
+IMG_VER = {"v": image_version()}
+IMG_Q = "?v=" + IMG_VER["v"]  # 이미지 URL 뒤 캐시 무효화 쿼리
 
 # ---------------------------------------------------------------- 유틸
 
@@ -406,9 +428,9 @@ HEAD = Template("""<!doctype html>
 <meta name="twitter:title" content="$title">
 <meta name="twitter:description" content="$desc">
 <meta name="twitter:image" content="$og_image">
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico$img_q" sizes="32x32">
+<link rel="icon" href="/assets/favicon.svg$img_q" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png$img_q">
 <link rel="alternate" type="application/rss+xml" title="$site_name" href="/feed.xml">
 <link rel="stylesheet" href="/assets/css/site.css?v=$css_ver">
 <script>(function(){try{var t=localStorage.getItem('mp-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(err){}})();</script>
@@ -476,13 +498,13 @@ $cat_links
 
 
 def page(title, desc, canonical, content, body_class="", og_type="website", og_image=None, head_extra=""):
-    og_image = og_image or f'{SITE["base_url"]}/assets/img/og-default.png'
+    og_image = og_image or f'{SITE["base_url"]}/assets/img/og-default.png{IMG_Q}'
     out = HEAD.substitute(
         lang=SITE["lang"], title=e(title), desc=e(desc), canonical=canonical,
         author=e(SITE["author"]), theme_color=SITE["theme_color"], og_type=og_type,
         site_name=e(SITE["name"]), locale=SITE["locale"], og_image=e(og_image),
         head_extra=head_extra, body_class=body_class,
-        css_ver=VER["css"], js_ver=VER["js"],
+        css_ver=VER["css"], js_ver=VER["js"], img_q=IMG_Q,
     )
     nav_links = "\n      ".join([
         f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
@@ -564,7 +586,7 @@ def load_page(name):
 
 def post_card(post, eager=False):
     cat = CATS[post["category"]]
-    img = f'/assets/img/posts/{post["slug"]}.png'
+    img = f'/assets/img/posts/{post["slug"]}.png{IMG_Q}'
     return f"""<article class="card" data-category="{post['category']}" data-title="{e(post['title'])}">
   <a class="card__link" href="/posts/{post['slug']}/">
     <span class="card__media"><img src="{img}" alt="" width="1200" height="630" {'loading="eager"' if eager else 'loading="lazy"'} decoding="async"></span>
@@ -623,7 +645,7 @@ def build_home(posts):
     <div class="section__head"><h2>이번 주 먼저 볼 글</h2><a class="more" href="/category/{cat['slug']}/">더 보기 →</a></div>
     <article class="feature" data-category="{latest['category']}">
       <a class="feature__link" href="/posts/{latest['slug']}/">
-        <span class="feature__media"><img src="/assets/img/posts/{latest['slug']}.png" alt="" width="1200" height="630" decoding="async"></span>
+        <span class="feature__media"><img src="/assets/img/posts/{latest['slug']}.png{IMG_Q}" alt="" width="1200" height="630" decoding="async"></span>
         <span class="feature__body">
           <span class="tag" style="--tag:{cat['color']}">{e(cat['name'])}</span>
           <span class="feature__title">{e(latest['title'])}</span>
@@ -756,7 +778,7 @@ def build_post(post, posts):
         "@type": "BlogPosting",
         "headline": post["title"],
         "description": post["description"],
-        "image": f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png',
+        "image": f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png{IMG_Q}',
         "datePublished": post["date"],
         "dateModified": post["updated"],
         "inLanguage": "ko",
@@ -794,7 +816,7 @@ def build_post(post, posts):
       <span>{post['minutes']}분 읽기</span>
     </div>
   </header>
-  <figure class="post__cover"><img src="/assets/img/posts/{post['slug']}.png" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
+  <figure class="post__cover"><img src="/assets/img/posts/{post['slug']}.png{IMG_Q}" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
       {toc}
       <div class="prose">
 {post['html']}
@@ -838,7 +860,7 @@ def build_post(post, posts):
         content,
         body_class="page-post",
         og_type="article",
-        og_image=f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png',
+        og_image=f'{SITE["base_url"]}/assets/img/posts/{post["slug"]}.png{IMG_Q}',
         head_extra=ld,
     )
 
