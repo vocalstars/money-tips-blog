@@ -406,11 +406,7 @@ NAV = Template("""<header class="site-head">
       <span class="brand__text"><strong>$site_name</strong><em>$tagline</em></span>
     </a>
     <nav class="nav" aria-label="주요 메뉴">
-      <a href="/category/subsidy/" data-cat="subsidy">지원금·혜택</a>
-      <a href="/category/saving/" data-cat="saving">생활·절약</a>
-      <a href="/category/invest/" data-cat="invest">재테크·투자</a>
-      <a href="/category/sidejob/" data-cat="sidejob">AI·부업</a>
-      <a href="/about/">소개</a>
+$nav_links
     </nav>
     <button class="theme-toggle" type="button" aria-label="다크 모드 전환" aria-pressed="false">
       <span class="theme-toggle__sun" aria-hidden="true">☀</span>
@@ -419,12 +415,7 @@ NAV = Template("""<header class="site-head">
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">메뉴</button>
   </div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="모바일 메뉴" hidden>
-    <a href="/category/subsidy/">지원금·혜택</a>
-    <a href="/category/saving/">생활·절약</a>
-    <a href="/category/invest/">재테크·투자</a>
-    <a href="/category/sidejob/">AI·부업</a>
-    <a href="/about/">소개</a>
-    <a href="/contact/">문의하기</a>
+$nav_links_mobile
   </nav>
 </header>
 """)
@@ -439,10 +430,7 @@ FOOTER = Template("""<footer class="site-foot">
       <div>
         <h2>둘러보기</h2>
         <ul>
-          <li><a href="/category/subsidy/">지원금·혜택</a></li>
-          <li><a href="/category/saving/">생활·절약</a></li>
-          <li><a href="/category/invest/">재테크·투자</a></li>
-          <li><a href="/category/sidejob/">AI·부업</a></li>
+$cat_links
         </ul>
       </div>
       <div>
@@ -477,11 +465,24 @@ def page(title, desc, canonical, content, body_class="", og_type="website", og_i
         head_extra=head_extra, body_class=body_class,
         css_ver=VER["css"], js_ver=VER["js"],
     )
-    out += NAV.substitute(site_name=SITE["name"], tagline=SITE["tagline"])
+    nav_links = "".join(
+        f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
+    ) + '<a href="/about/">소개</a>'
+    nav_links = "\n      ".join([
+        f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
+    ] + ['<a href="/about/">소개</a>'])
+    nav_links_mobile = "\n    ".join([
+        f'<a href="/category/{slug}/">{e(CATS[slug]["name"])}</a>' for slug in CAT_ORDER
+    ] + ['<a href="/about/">소개</a>', '<a href="/contact/">문의하기</a>'])
+    cat_links = "\n".join(
+        f'          <li><a href="/category/{slug}/">{e(CATS[slug]["name"])}</a></li>' for slug in CAT_ORDER
+    )
+    out += NAV.substitute(site_name=SITE["name"], tagline=SITE["tagline"],
+                          nav_links=nav_links, nav_links_mobile=nav_links_mobile)
     out += content
     out += FOOTER.substitute(
         site_name=SITE["name"], description=e(SITE["description"]),
-        contact_email=SITE["contact_email"],
+        contact_email=SITE["contact_email"], cat_links=cat_links,
         css_ver=VER["css"], js_ver=VER["js"],
     )
     return out
@@ -591,8 +592,8 @@ def build_home(posts):
 
     hero = f"""<section class="hero">
   <div class="wrap hero__inner">
-    <p class="hero__kicker">돈 되는 정보만 골라 담았습니다</p>
-    <h1 class="hero__title">지원금부터 세액공제까지,<br>확인하고 신청하면 남는 돈</h1>
+    <p class="hero__kicker">AI · 주식 · 재테크, 돈 되는 정보만 골라 담았습니다</p>
+    <h1 class="hero__title">AI로 굴리고 주식으로 키우는,<br>확인된 돈 공부</h1>
     <p class="hero__desc">{e(SITE['description'])}</p>
     {cat_chips(counts)}
   </div>

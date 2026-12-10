@@ -1,8 +1,8 @@
 {
   "name": "머니픽",
   "name_en": "MONEYPICK",
-  "tagline": "지원금·절약·재테크, 돈 되는 정보만 골라 담다",
-  "description": "지원금과 혜택, 생활 속 절약, 연금·ISA 세액공제 같은 재테크 정보를 쉽게 풀어 쓰는 한국어 정보 블로그입니다. 숫자와 기준일을 함께 적고, 직접 확인한 공식 창구만 안내합니다.",
+  "tagline": "AI 활용부터 주식·재테크까지, 돈 되는 정보만 골라 담다",
+  "description": "AI 활용법과 주식·투자 정보, 재테크 인사이트를 쉽고 정확하게 정리하는 한국어 정보 블로그입니다. 숫자는 기준일과 함께 적고, 확인한 공식 자료만 인용합니다.",
   "base_url": "https://money-tips-blog.pages.dev",
   "locale": "ko_KR",
   "lang": "ko",
@@ -14,32 +14,25 @@
   "theme_color": "#0f766e",
   "categories": [
     {
-      "slug": "subsidy",
-      "name": "지원금·혜택",
-      "short": "지원금",
-      "desc": "정부·지자체 지원금과 감면 혜택을 신청 기간 안에 챙기는 방법.",
-      "color": "#0f766e"
+      "slug": "ai",
+      "name": "AI 활용",
+      "short": "AI",
+      "desc": "AI 도구로 글·업무·콘텐츠를 실제로 굴리는 방법과 검증 루틴.",
+      "color": "#7c3aed"
     },
     {
-      "slug": "saving",
-      "name": "생활·절약",
-      "short": "절약",
-      "desc": "카드포인트, 통신비, 숨은 보험금처럼 새는 돈을 막는 실전 팁.",
-      "color": "#b45309"
-    },
-    {
-      "slug": "invest",
-      "name": "재테크·투자",
-      "short": "재테크",
-      "desc": "연금저축·IRP·ISA 세액공제와 절세 계산을 숫자로 확인합니다.",
+      "slug": "stock",
+      "name": "주식·투자",
+      "short": "주식",
+      "desc": "ETF·배당·계좌 관리처럼 투자 결정에 필요한 기준과 숫자.",
       "color": "#1d4ed8"
     },
     {
-      "slug": "sidejob",
-      "name": "AI·부업",
-      "short": "AI·부업",
-      "desc": "블로그·유튜브를 AI로 운영하는 현실적인 루틴과 도구.",
-      "color": "#7c3aed"
+      "slug": "money",
+      "name": "재테크·인사이트",
+      "short": "재테크",
+      "desc": "세액공제·ISA·지원금처럼 새는 돈을 막고 굴리는 실전 정보.",
+      "color": "#0f766e"
     }
   ]
 }

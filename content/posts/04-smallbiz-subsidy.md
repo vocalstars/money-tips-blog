@@ -1,7 +1,7 @@
 ---
 title: "개인사업자 지원금, 공고 놓치지 않고 찾는 3단계"
 slug: smallbiz-subsidy-guide
-category: subsidy
+category: money
 date: 2026-12-06
 updated: 2026-12-10
 description: "지원금은 광고가 아니라 '공고'로 나옵니다. 기업마당·소상공인 포털·보조금24·지자체를 세팅하고, 공고문에서 먼저 볼 네 줄과 탈락 사유까지 정리했습니다."

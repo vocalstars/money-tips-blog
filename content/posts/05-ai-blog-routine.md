@@ -1,7 +1,7 @@
 ---
 title: "AI로 블로그 글 한 편, 30분에 끝내는 루틴"
 slug: ai-blog-30min-routine
-category: sidejob
+category: ai
 date: 2026-12-10
 updated: 2026-12-10
 description: "AI가 글을 대신 써주는 시대에 남는 건 '검증과 경험'입니다. 키워드 잡기부터 사실 확인, 마무리까지 30분 루틴을 단계별로 정리했습니다."

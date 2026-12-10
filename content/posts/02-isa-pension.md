@@ -1,7 +1,7 @@
 ---
 title: "ISA 만기자금, 연금계좌로 옮기면 세액공제 300만원이 더 붙습니다"
 slug: isa-to-pension-transfer
-category: invest
+category: money
 date: 2026-12-09
 updated: 2026-12-10
 description: "ISA가 만기되면 60일 안에 연금계좌로 옮기는 것만으로 세액공제 대상이 최대 300만원 늘어납니다. 계산 예시, 60일 기한, 두 해에 걸칠 때의 한도까지 정리했습니다."

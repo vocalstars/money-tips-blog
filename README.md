@@ -41,7 +41,7 @@ Pillow가 없으면 이미지 생성만 건너뜁니다.
 ---
 title: "글 제목"
 slug: "url-slug"
-category: invest          # subsidy | saving | invest | sidejob
+category: money           # ai | stock | money
 date: 2026-12-10
 updated: 2026-12-10
 description: "검색 결과에 나갈 1~2문장 요약 (80~150자)"
@@ -55,6 +55,8 @@ featured: false
 ```
 
 본문에서 지원하는 문법: `##`/`###` 제목, 문단, `-`/`1.` 목록, `| 표 |`, `>` 인용, `---`, 코드블록, `**굵게**`, `[링크](주소)`.
+
+카테고리는 `site.json`의 `categories`에서 정합니다. 지금은 `ai`(AI 활용) · `stock`(주식·투자) · `money`(재테크·인사이트) 세 축이고, 여기에 항목을 추가하면 메뉴·홈·사이트맵·RSS에 자동 반영됩니다.
 
 `## 자주 묻는 질문` 아래에 `### 질문`을 쓰면 자동으로 접이식 FAQ가 되고, 구글 FAQ 구조화 데이터(FAQPage)도 함께 생성됩니다.
 

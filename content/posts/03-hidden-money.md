@@ -1,7 +1,7 @@
 ---
 title: "카드포인트·숨은보험금·휴면예금, 10분이면 찾는 다섯 곳"
 slug: hidden-money-checkup
-category: saving
+category: money
 date: 2026-12-07
 updated: 2026-12-10
 description: "카드포인트 통합조회, 내보험찾아줌, 휴면예금 찾아줌, 어카운트인포, 국세·지방세 환급금까지. 흩어져 있는 내 돈을 공식 창구에서 무료로 찾는 방법을 순서대로 정리했습니다."

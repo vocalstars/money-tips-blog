@@ -1,7 +1,7 @@
 ---
 title: "연금저축·IRP 세액공제, 900만원 채우면 얼마 돌려받을까"
 slug: pension-irp-tax-credit
-category: invest
+category: money
 date: 2026-12-08
 updated: 2026-12-10
 description: "연금저축 600만원과 IRP 300만원, 합쳐 900만원까지 세액공제가 됩니다. 16.5%·13.2% 공제율 계산 예시와 12월에 남은 한도를 채우는 방법, 중도해지 때의 세금까지 한 번에 정리했습니다."

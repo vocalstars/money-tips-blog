@@ -2,15 +2,23 @@
 <rss version="2.0"><channel>
 <title>머니픽</title>
 <link>https://money-tips-blog.pages.dev/</link>
-<description>지원금과 혜택, 생활 속 절약, 연금·ISA 세액공제 같은 재테크 정보를 쉽게 풀어 쓰는 한국어 정보 블로그입니다. 숫자와 기준일을 함께 적고, 직접 확인한 공식 창구만 안내합니다.</description>
+<description>AI 활용법과 주식·투자 정보, 재테크 인사이트를 쉽고 정확하게 정리하는 한국어 정보 블로그입니다. 숫자는 기준일과 함께 적고, 확인한 공식 자료만 인용합니다.</description>
 <language>ko</language>
 <lastBuildDate>Thu, 10 Dec 2026 09:00:00 +0900</lastBuildDate>
+<item>
+<title>ETF 고르는 세 가지 기준, 총보수만 보면 안 되는 이유</title>
+<link>https://money-tips-blog.pages.dev/posts/etf-picking-criteria/</link>
+<guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/etf-picking-criteria/</guid>
+<pubDate>Thu, 10 Dec 2026 09:00:00 +0900</pubDate>
+<category>주식·투자</category>
+<description>같은 지수를 따라가는 ETF가 수십 개입니다. 총보수, 추적오차, 유동성과 세금까지 — 실제 수익을 가르는 기준을 순서대로 정리했습니다. 특정 상품 추천이 아닌 비교 기준입니다.</description>
+</item>
 <item>
 <title>AI로 블로그 글 한 편, 30분에 끝내는 루틴</title>
 <link>https://money-tips-blog.pages.dev/posts/ai-blog-30min-routine/</link>
 <guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/ai-blog-30min-routine/</guid>
 <pubDate>Thu, 10 Dec 2026 09:00:00 +0900</pubDate>
-<category>AI·부업</category>
+<category>AI 활용</category>
 <description>AI가 글을 대신 써주는 시대에 남는 건 &#x27;검증과 경험&#x27;입니다. 키워드 잡기부터 사실 확인, 마무리까지 30분 루틴을 단계별로 정리했습니다.</description>
 </item>
 <item>
@@ -18,7 +26,7 @@
 <link>https://money-tips-blog.pages.dev/posts/isa-to-pension-transfer/</link>
 <guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/isa-to-pension-transfer/</guid>
 <pubDate>Wed, 09 Dec 2026 09:00:00 +0900</pubDate>
-<category>재테크·투자</category>
+<category>재테크·인사이트</category>
 <description>ISA가 만기되면 60일 안에 연금계좌로 옮기는 것만으로 세액공제 대상이 최대 300만원 늘어납니다. 계산 예시, 60일 기한, 두 해에 걸칠 때의 한도까지 정리했습니다.</description>
 </item>
 <item>
@@ -26,7 +34,7 @@
 <link>https://money-tips-blog.pages.dev/posts/pension-irp-tax-credit/</link>
 <guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/pension-irp-tax-credit/</guid>
 <pubDate>Tue, 08 Dec 2026 09:00:00 +0900</pubDate>
-<category>재테크·투자</category>
+<category>재테크·인사이트</category>
 <description>연금저축 600만원과 IRP 300만원, 합쳐 900만원까지 세액공제가 됩니다. 16.5%·13.2% 공제율 계산 예시와 12월에 남은 한도를 채우는 방법, 중도해지 때의 세금까지 한 번에 정리했습니다.</description>
 </item>
 <item>
@@ -34,7 +42,7 @@
 <link>https://money-tips-blog.pages.dev/posts/hidden-money-checkup/</link>
 <guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/hidden-money-checkup/</guid>
 <pubDate>Mon, 07 Dec 2026 09:00:00 +0900</pubDate>
-<category>생활·절약</category>
+<category>재테크·인사이트</category>
 <description>카드포인트 통합조회, 내보험찾아줌, 휴면예금 찾아줌, 어카운트인포, 국세·지방세 환급금까지. 흩어져 있는 내 돈을 공식 창구에서 무료로 찾는 방법을 순서대로 정리했습니다.</description>
 </item>
 <item>
@@ -42,7 +50,7 @@
 <link>https://money-tips-blog.pages.dev/posts/smallbiz-subsidy-guide/</link>
 <guid isPermaLink="true">https://money-tips-blog.pages.dev/posts/smallbiz-subsidy-guide/</guid>
 <pubDate>Sun, 06 Dec 2026 09:00:00 +0900</pubDate>
-<category>지원금·혜택</category>
+<category>재테크·인사이트</category>
 <description>지원금은 광고가 아니라 &#x27;공고&#x27;로 나옵니다. 기업마당·소상공인 포털·보조금24·지자체를 세팅하고, 공고문에서 먼저 볼 네 줄과 탈락 사유까지 정리했습니다.</description>
 </item>
 </channel></rss>
