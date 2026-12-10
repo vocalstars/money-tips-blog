@@ -4,4 +4,4 @@ Allow: /
 User-agent: Mediapartners-Google
 Allow: /
 
-Sitemap: https://money-tips-blog.pages.dev/sitemap.xml
+Sitemap: https://ideawider.pages.dev/sitemap.xml

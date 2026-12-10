@@ -969,7 +969,7 @@ Sitemap: {SITE['base_url']}/sitemap.xml
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base-url", help="배포 주소 (예: https://money-tips-blog.pages.dev)")
+    ap.add_argument("--base-url", help="배포 주소 (예: https://ideawider.pages.dev)")
     ap.add_argument("--force-covers", action="store_true")
     args = ap.parse_args()
     if args.base_url:

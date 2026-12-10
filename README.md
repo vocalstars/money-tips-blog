@@ -4,7 +4,7 @@ AI 활용, 주식·투자, 연금·ISA 세액공제·지원금 정보를 다루�
 빌드 결과물(`dist/`)을 그대로 커밋해 두기 때문에 Cloudflare Pages에서 프레임워크 없이 바로 서빙됩니다.
 서버비 0원, 빌드 실패 위험 0에 가깝게 설계했습니다.
 
-- 운영 주소: https://money-tips-blog.pages.dev
+- 운영 주소: https://ideawider.pages.dev
 - 저장소: https://github.com/vocalstars/money-tips-blog
 
 ## 구조
@@ -78,7 +78,7 @@ featured: false
 
 ## 배포 (Cloudflare Pages)
 
-- 프로젝트: `money-tips-blog`
+- 프로젝트: `ideawider` (저장소 `vocalstars/money-tips-blog`의 `main` 브랜치에 연결)
 - Production branch: `main`
 - Framework preset: **None**
 - Build command: *(비움)*
