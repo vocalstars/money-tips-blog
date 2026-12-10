@@ -73,6 +73,8 @@ body {
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -317,7 +319,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   border-bottom: 1px solid var(--line);
 }
 .post__author { color: var(--fg); font-weight: 600; }
-.post__cover { margin: 26px auto 0; }
+.post__cover { margin: 26px 0 0; }
 .post__cover img { border-radius: var(--radius); border: 1px solid var(--line); }
 
 .post__layout {

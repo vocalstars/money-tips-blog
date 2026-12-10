@@ -750,7 +750,9 @@ def build_post(post, posts):
     content = f"""<main id="main">
 <nav class="crumb" aria-label="위치"><a href="/">홈</a><span aria-hidden="true">/</span><a href="/category/{post['category']}/">{e(cat['name'])}</a></nav>
 <article class="post">
-  <header class="post__head wrap wrap--narrow">
+  <div class="wrap post__layout">
+    <div class="post__main">
+  <header class="post__head">
     <a class="tag tag--lg" href="/category/{post['category']}/" style="--tag:{cat['color']}">{e(cat['name'])}</a>
     <h1 class="post__title">{e(post['title'])}</h1>
     <p class="post__desc">{e(post['description'])}</p>
@@ -760,9 +762,7 @@ def build_post(post, posts):
       <span>{post['minutes']}분 읽기</span>
     </div>
   </header>
-  <figure class="post__cover wrap wrap--narrow"><img src="/assets/img/posts/{post['slug']}.png" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
-  <div class="wrap post__layout">
-    <div class="post__main">
+  <figure class="post__cover"><img src="/assets/img/posts/{post['slug']}.png" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
       {toc}
       <div class="prose">
 {post['html']}
