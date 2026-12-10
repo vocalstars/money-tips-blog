@@ -149,6 +149,24 @@ def md_to_html(md: str):
             out.append("<pre><code>" + "\n".join(buf) + "</code></pre>")
             continue
 
+        # 생 HTML 블록 (문의 폼 등) — 여는 태그 줄부터 닫는 태그 줄까지 그대로 둔다
+        raw_tag = re.match(r"^<(form|div|section|figure|aside|nav|table|ul|ol|dl|details)\b", s)
+        if raw_tag:
+            tag = raw_tag.group(1)
+            buf = []
+            while i < n:
+                buf.append(lines[i])
+                done = f"</{tag}>" in lines[i]
+                i += 1
+                if done:
+                    break
+            block = "\n".join(buf)
+            if cur_faq:
+                cur_faq["answer"] += block
+            else:
+                out.append(block)
+            continue
+
         # 제목
         if s.startswith("#"):
             level = len(s) - len(s.lstrip("#"))
