@@ -236,7 +236,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .feature__desc {
   color: var(--muted); font-size: 15.5px; line-height: 1.68;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
 
 .grid {
