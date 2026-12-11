@@ -220,8 +220,11 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   color: inherit;
 }
 .feature__link:hover { text-decoration: none; }
-.feature__media { display: block; background: var(--bg-soft); }
-.feature__media img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 1200/630; }
+.feature__media { display: block; overflow: hidden; background: var(--bg-soft); }
+/* 대표 카드 이미지는 16:9 표지를 카드 높이에 맞춰 cover로 채운다. 표지 글자는 좌우
+   안전 여백 안에 있어 잘리지 않는다. 좁은 화면에서는 아래 미디어쿼리에서 16:9 그대로
+   쌓아 아예 자르지 않는다. */
+.feature__media img { width: 100%; height: 100%; object-fit: cover; object-position: center; aspect-ratio: 1200/630; }
 .feature__body {
   display: flex; flex-direction: column; gap: 12px; padding: 32px 34px;
   justify-content: center;
@@ -510,10 +513,15 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------------------------------------------------- responsive */
 
+/* 좌우 2단 대표 카드는 표지가 잘리지 않는 폭(약 1040px 이상)에서만 쓴다. */
+@media (max-width: 1040px) {
+  .feature__link { grid-template-columns: 1fr; }
+  .feature__media img { height: auto; }
+}
+
 @media (max-width: 960px) {
   .post__layout { grid-template-columns: 1fr; gap: 34px; }
   .post__side { display: none; }
-  .feature__link { grid-template-columns: 1fr; }
   .feature__body { padding: 24px 22px 28px; }
   .site-foot__inner { grid-template-columns: 1fr; gap: 28px; }
 }
@@ -527,8 +535,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .section { padding: 38px 0; }
   .grid { grid-template-columns: 1fr; gap: 26px; }
   .card__link { flex-direction: row; gap: 14px; align-items: flex-start; }
-  .card__media { width: 108px; flex: 0 0 108px; }
-  .card__media img { aspect-ratio: 1/1; }
+  .card__media { width: 132px; flex: 0 0 132px; }
+  /* 세로 목록에서도 표지를 자르지 않는다(정사각형으로 자르면 좌우 글자가 사라진다). */
+  .card__media img { aspect-ratio: 1200/630; }
   .card__body { padding: 0; gap: 5px; }
   .card__title { font-size: 16px; }
   .card__desc { display: none; }

@@ -30,6 +30,10 @@ STATIC = ROOT / "static"
 DIST = ROOT / "dist"
 FONT_PATH = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
 
+# 표지 디자인 판(레이아웃·여백)이 바뀌면 올린다. 이미지 주소의 ?v= 값에 들어가
+# 1년 캐시(immutable)에 남은 예전 표지를 방문자 브라우저에서 갈아치운다.
+COVER_DESIGN = "2"
+
 # 정적 자원 캐시 무효화용 버전 값 (main()에서 파일 해시로 채운다)
 VER = {"css": "1", "js": "1"}
 SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
@@ -45,7 +49,7 @@ def image_version() -> str:
     """
     h = hashlib.md5()
     h.update(json.dumps(
-        [SITE["name"], SITE["tagline"], [c["color"] for c in SITE["categories"]]],
+        [SITE["name"], SITE["tagline"], [c["color"] for c in SITE["categories"]], COVER_DESIGN],
         ensure_ascii=False,
     ).encode("utf-8"))
     for p in sorted((CONTENT / "posts").glob("*.md")):
@@ -355,12 +359,15 @@ def make_cover(post, path: Path, force=False):
         except Exception:
             return ImageFont.load_default()
 
+    # 카드에서는 표지를 16:9보다 좁은 상자에 cover로 채우기 때문에 좌우가 조금
+    # 잘린다. 글자와 요소는 좌우 PAD 안쪽에만 두어 어떤 화면에서도 잘리지 않게 한다.
+    PAD = 150
     kicker = f'{SITE["name"]}  ·  {CATS[post["category"]]["name"]}'
-    draw.text((90, 84), kicker, font=font(30), fill=(255, 255, 255, 210))
+    draw.text((PAD, 84), kicker, font=font(28), fill=(255, 255, 255, 210))
 
     title = post["title"]
-    f_title = font(62)
-    max_w = W - 190
+    f_title = font(58)
+    max_w = W - PAD * 2
     lines, cur = [], ""
     for word in title.split(" "):
         cand = (cur + " " + word).strip()
@@ -387,13 +394,13 @@ def make_cover(post, path: Path, force=False):
     if len(lines) > 4:
         lines = lines[:4]
         lines[-1] = lines[-1][:-1] + "…"
-    y = 210
+    y = 190
     for ln in lines:
-        draw.text((90, y), ln, font=f_title, fill=(255, 255, 255))
-        y += 88
+        draw.text((PAD, y), ln, font=f_title, fill=(255, 255, 255))
+        y += 80
 
-    draw.line([(90, H - 130), (90 + 90, H - 130)], fill=(255, 255, 255, 200), width=6)
-    draw.text((90, H - 100), f'{date_ko(post["date"])}  ·  {post["minutes"]}분 읽기',
+    draw.line([(PAD, H - 130), (PAD + 90, H - 130)], fill=(255, 255, 255, 200), width=6)
+    draw.text((PAD, H - 100), f'{date_ko(post["date"])}  ·  {post["minutes"]}분 읽기',
               font=font(28), fill=(255, 255, 255, 190))
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, "PNG", optimize=True)
