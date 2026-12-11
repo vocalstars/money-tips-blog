@@ -449,6 +449,27 @@ def verify_meta() -> str:
     return "\n".join(lines)
 
 
+def ga_snippet() -> str:
+    """구글 애널리틱스 4(GA4) gtag.js 스니펫.
+
+    site.json 의 ga_measurement_id 값을 읽어 모든 페이지 <head> 에 넣는다.
+    값이 없거나 형식이 이상하면 아무것도 넣지 않으므로, 측정 ID 없이도
+    빌드는 그대로 동작한다.
+    """
+    mid = (SITE.get("ga_measurement_id") or "").strip()
+    if not re.fullmatch(r"G-[A-Z0-9]{4,20}", mid):
+        return ""
+    return (
+        f'<script async src="https://www.googletagmanager.com/gtag/js?id={mid}"></script>\n'
+        "<script>\n"
+        "  window.dataLayer = window.dataLayer || [];\n"
+        "  function gtag(){dataLayer.push(arguments);}\n"
+        "  gtag('js', new Date());\n"
+        f"  gtag('config', '{mid}');\n"
+        "</script>"
+    )
+
+
 HEAD = Template("""<!doctype html>
 <html lang="$lang">
 <head>
@@ -480,6 +501,7 @@ $verify_meta
 <link rel="alternate" type="application/rss+xml" title="$site_name" href="/feed.xml">
 <link rel="stylesheet" href="/assets/css/site.css?v=$css_ver">
 <script>(function(){try{var t=localStorage.getItem('mp-theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(err){}})();</script>
+$ga_snippet
 $head_extra
 </head>
 <body class="$body_class">
@@ -550,6 +572,7 @@ def page(title, desc, canonical, content, body_class="", og_type="website", og_i
         author=e(SITE["author"]), theme_color=SITE["theme_color"], og_type=og_type,
         site_name=e(SITE["name"]), locale=SITE["locale"], og_image=e(og_image),
         head_extra=head_extra, body_class=body_class, verify_meta=verify_meta(),
+        ga_snippet=ga_snippet(),
         css_ver=VER["css"], js_ver=VER["js"], img_q=IMG_Q,
     )
     nav_links = "\n      ".join([

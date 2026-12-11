@@ -4,6 +4,7 @@
   "tagline": "AI·주식·재테크 인사이트",
   "description": "아이디어와이더(IdeaWider)는 AI 활용법과 주식·투자 정보, 재테크 인사이트를 쉽고 정확하게 정리하는 한국어 정보 블로그입니다. 숫자는 기준일과 함께 적고, 확인한 공식 자료만 인용합니다.",
   "base_url": "https://ideawider.pages.dev",
+  "ga_measurement_id": "G-HD8CNK64V3",
   "locale": "ko_KR",
   "lang": "ko",
   "author": "IdeaWider 편집부",
