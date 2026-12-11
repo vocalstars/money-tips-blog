@@ -8,7 +8,7 @@ description: "구글이 개인용 Google AI Ultra 구독을 OpenClaw·OpenCode·
 tags: [GoogleAIUltra, Gemini4, 코딩에이전트, OpenClaw, OpenCode]
 ---
 
-구글 딥마인드가 현지시간 2026년 12월 9일(한국시간 10일), **Google AI Ultra 개인 구독자가 외부 코딩 에이전트에서도 Gemini 4 모델을 바로 쓸 수 있는 파일럿 프로그램**을 시작했습니다. 그동안 비공식 플러그인이나 Antigravity 로그인 재사용은 약관 위반으로 정지 사유가 됐는데, 처음으로 공식 연결 통로가 열린 것입니다.
+구글 딥마인드가 현지시간 2026년 12월 9일(한국시간 10일), **Google AI Ultra 개인 구독자가 외부 코딩 에이전트에서도 Gemini 4 모델을 바로 쓸 수 있는 파일럿 프로그램**을 시작했습니다. 구글은 [공식 블로그](https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/)에서 대상 앱·모델·기간을 함께 밝혔습니다. 그동안 비공식 플러그인이나 Antigravity 로그인 재사용은 약관 위반으로 정지 사유가 됐는데, 처음으로 공식 연결 통로가 열린 것입니다.
 
 다만 **유료 구독인데도 데이터 처리 기준이 일반 유료 API와 다르게 적용**되므로, 회사 코드나 기밀 프로젝트에 연결하기 전에 조건을 먼저 확인해야 합니다.
 
@@ -46,7 +46,7 @@ tags: [GoogleAIUltra, Gemini4, 코딩에이전트, OpenClaw, OpenCode]
 
 ## 3. 꼭 확인해야 할 '데이터 약관' 주의사항
 
-이번 개방에서 가장 조심해야 할 부분은 **프라이버시 약관**입니다. 구글 공식 안내와 기술 매체 보도에 따르면, 개인 Ultra 구독으로 외부 코딩 앱에 연결한 요청은 **Gemini API의 '무료 서비스(unpaid services)' 약관**을 따릅니다.
+이번 개방에서 가장 조심해야 할 부분은 **프라이버시 약관**입니다. 구글 공식 안내와 기술 매체 보도에 따르면, 개인 Ultra 구독으로 외부 코딩 앱에 연결한 요청은 Gemini API의 ['무료 서비스(unpaid services)' 약관](https://aistudio.google.com/docs/terms#unpaid-services)을 따릅니다.
 
 - **학습 및 검토 가능성**: 입력한 프롬프트, 소스 코드, 도구 호출 내역, 모델 응답이 구글 제품 및 AI 모델 개선에 활용될 수 있으며, 사람 검토자가 열람할 수 있습니다(유럽경제지역·스위스·영국 제외).
 - **구글의 권고**: 구글 스스로도 기밀 코드, 규제 대상 기업 코드, 상업용 프로젝트에는 개인 Ultra 연결 대신 **유료 Gemini API 키**를 사용하라고 안내했습니다. (유료 API 키 경로는 프롬프트와 응답을 모델 학습에 사용하지 않습니다.)
@@ -64,6 +64,12 @@ tags: [GoogleAIUltra, Gemini4, 코딩에이전트, OpenClaw, OpenCode]
 ### 여러 외부 앱을 동시에 연결하면 한도가 각각 생기나요?
 아니요. 7개 지원 앱(Amp, OpenCode, OpenClaw 등)을 여러 개 연결하더라도 외부 앱용 월간 한도는 하나를 함께 공유합니다.
 
----
+## 참고 및 출처
 
-참고 출처: Google 공식 블로그(blog.google), 9to5Google, AI Ping, Neowin (2026년 12월 9~10일 발표)
+2026년 12월 11일 기준으로 확인한 원문입니다. 파일럿 기간·지원 앱·모델·한도는 바뀔 수 있으니 연결 전에 구글 안내를 다시 확인하세요.
+
+- [Google 공식 블로그 — Try your Google AI Ultra plan in eligible coding agents](https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/) (2026. 12. 9)
+- [Google AI Studio 안내 — Use your Google AI Ultra plan in eligible coding agents](https://aistudio.google.com/docs/google-ai-plan-in-other-apps) — 지원 앱·자격·데이터 처리 조건
+- [Gemini API 추가 약관 — Unpaid Services](https://aistudio.google.com/docs/terms#unpaid-services)
+- [9to5Google — Google letting AI Ultra subscribers use Gemini 4 in other coding agents](https://9to5google.com/2026/12/09/google-ai-ultra-gemini-agents/) (2026. 12. 9)
+- [Neowin — Google AI Ultra adds third-party coding agent support, but there's a privacy catch](https://www.neowin.net/news/google-ai-ultra-adds-third-party-coding-agent-support-but-theres-a-privacy-catch/) (2026. 12. 10)

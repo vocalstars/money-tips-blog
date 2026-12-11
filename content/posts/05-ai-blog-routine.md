@@ -3,7 +3,7 @@ title: "AI로 블로그 글 한 편, 30분에 끝내는 루틴"
 slug: ai-blog-30min-routine
 category: ai
 date: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 description: "AI가 글을 대신 써주는 시대에 남는 건 '검증과 경험'입니다. 키워드 잡기부터 사실 확인, 마무리까지 30분 루틴을 단계별로 정리했습니다."
 tags: [AI글쓰기, 블로그, 부업, 애드센스, 생산성]
 ---
@@ -31,11 +31,11 @@ tags: [AI글쓰기, 블로그, 부업, 애드센스, 생산성]
 - 전부 2023년 기준 숫자를 쓰고 있다면 → 최신 기준으로 정리한다.
 - 광고 글만 있고 실제 신청 화면 설명이 없다면 → 절차를 화면 순서대로 쓴다.
 
-이 5분이 글의 차별점을 만듭니다. 이 과정을 건너뛰면 AI가 쓴 평범한 요약문이 나옵니다.
+이 5분이 글의 차별점을 만듭니다. 이 과정을 건너뛰면 AI가 쓴 평범한 요약문이 나옵니다. 검색이 어떤 글을 중요하게 보는지는 [Google 검색 필수 요건](https://developers.google.com/search/docs/essentials)에 정리되어 있습니다.
 
 ## 2단계 — 목차는 '질문'으로 (3분)
 
-소제목을 명사가 아니라 질문으로 만듭니다. "세액공제 한도" 대신 "900만원을 다 채우면 얼마 돌려받나". 검색하는 사람의 문장과 가까워지고, 본문이 자연스럽게 답을 하게 됩니다.
+소제목을 명사가 아니라 질문으로 만듭니다. "세액공제 한도" 대신 "900만원을 다 채우면 얼마 돌려받나". 검색하는 사람의 문장과 가까워지고, 본문이 자연스럽게 답을 하게 됩니다. 이 블로그의 [연금저축·IRP 세액공제 글](/posts/pension-irp-tax-credit/)이 그렇게 쓴 예입니다.
 
 AI에게 던지는 요청 예시는 이렇게 짧게 씁니다.
 
@@ -77,7 +77,7 @@ AI에게 던지는 요청 예시는 이렇게 짧게 씁니다.
 
 ## AI 글만 올리면 생기는 일
 
-애드센스는 "가치가 낮은 콘텐츠"를 승인하지 않습니다. AI로 만든 글이라서가 아니라, **독자에게 새로운 정보나 판단이 없어서** 떨어지는 경우가 대부분입니다.
+애드센스는 "가치가 낮은 콘텐츠"를 승인하지 않습니다. AI로 만든 글이라서가 아니라, **독자에게 새로운 정보나 판단이 없어서** 떨어지는 경우가 대부분입니다. 심사 기준은 [애드센스 참여 자격 요건](https://support.google.com/adsense/answer/9724)에 공개되어 있습니다.
 
 - 같은 주제를 같은 구성으로 반복하면 중복 콘텐츠로 평가됩니다.
 - 출처 없는 수치, 틀린 기한은 신뢰도에 직접 타격입니다.
@@ -98,3 +98,13 @@ AI에게 던지는 요청 예시는 이렇게 짧게 씁니다.
 
 ### AI가 쓴 문장이 검색에서 불리한가요?
 검색엔진은 AI 작성 여부 자체를 감점하지 않는다고 안내합니다. 다만 품질·독창성·신뢰성을 평가하므로, 검증 없는 양산형 글은 순위가 오르지 않습니다.
+
+## 참고 및 출처
+
+아래 문서는 2026년 12월 11일에 확인한 구글 공식 안내입니다.
+
+- [Google 검색 필수 요건(Search Essentials)](https://developers.google.com/search/docs/essentials) — Google Search Central
+- [사람에게 도움이 되는 콘텐츠 만드는 방법](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) — Google Search Central
+- [AI가 만든 콘텐츠에 대한 구글 검색의 입장](https://developers.google.com/search/blog/2023/02/google-search-and-ai-content) — Google Search Central 블로그
+- [애드센스 참여 자격 요건](https://support.google.com/adsense/answer/9724) — Google AdSense 고객센터
+- 이 블로그의 관련 글: [연금저축·IRP 세액공제, 900만원 채우면 얼마 돌려받을까](/posts/pension-irp-tax-credit/)

@@ -126,10 +126,33 @@ INLINE_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 INLINE_BOLD = re.compile(r"\*\*(.+?)\*\*")
 INLINE_CODE = re.compile(r"`([^`]+)`")
 
+# 이 사이트 자신의 주소. base_url 이 바뀌어도 두 주소는 내부 링크로 본다.
+INTERNAL_HOSTS = ("ideawider.pages.dev",)
+
+
+def is_external_href(href: str) -> bool:
+    """http(s)로 시작하고 우리 사이트가 아닌 링크인지 판별한다."""
+    if not href.startswith(("http://", "https://")):
+        return False
+    if href.startswith(SITE["base_url"]):
+        return False
+    for host in INTERNAL_HOSTS:
+        if href.startswith(f"https://{host}") or href.startswith(f"http://{host}"):
+            return False
+    return True
+
+
+def render_link(m) -> str:
+    label, href = m.group(1), m.group(2)
+    # 외부 링크는 새 탭에서 열어 독자가 블로그를 떠나지 않게 한다.
+    if is_external_href(href):
+        return f'<a href="{href}" target="_blank" rel="noopener noreferrer">{label}</a>'
+    return f'<a href="{href}">{label}</a>'
+
 
 def inline(text: str) -> str:
     out = e(text)
-    out = INLINE_LINK.sub(lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>', out)
+    out = INLINE_LINK.sub(render_link, out)
     out = INLINE_BOLD.sub(r"<strong>\1</strong>", out)
     out = INLINE_CODE.sub(r"<code>\1</code>", out)
     return out
