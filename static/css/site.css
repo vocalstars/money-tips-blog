@@ -187,6 +187,10 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .chip--active { border-color: var(--tag, var(--accent)); box-shadow: inset 0 0 0 1px var(--tag, var(--accent)); }
 .chip__count { color: var(--muted); font-size: 12.5px; }
 
+/* 목록 페이지의 필터 칩과 글 카드 사이 간격은 칩 쪽에서 직접 준다.
+   광고 자리가 비어 있거나 광고 차단으로 숨겨져도 카드와 붙지 않게 한다. */
+.page-category .chips { margin-bottom: 28px; }
+
 /* ---------------------------------------------------- sections */
 
 .section { padding: 52px 0; }
