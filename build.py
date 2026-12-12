@@ -642,6 +642,9 @@ def load_posts():
             "youtube": meta.get("youtube", ""),
             "shorts": meta.get("shorts", ""),
             "featured": bool(meta.get("featured", False)),
+            "series": str(meta.get("series", "") or "").strip(),
+            "series_order": int_meta(meta.get("series_order", 0)),
+            "series_total": int_meta(meta.get("series_total", 0)),
             "html": body_html,
             "toc": toc,
             "faqs": faqs,
@@ -652,7 +655,115 @@ def load_posts():
             raise SystemExit(f"{p}: 알 수 없는 카테고리 {post['category']}")
         posts.append(post)
     posts.sort(key=lambda x: (x["date"], x["slug"]), reverse=True)
+    attach_series(posts)
     return posts
+
+
+def int_meta(v) -> int:
+    """front matter 의 숫자 값을 안전하게 정수로 바꾼다."""
+    try:
+        return int(str(v).strip())
+    except (TypeError, ValueError):
+        return 0
+
+
+def attach_series(posts):
+    """series 가 같은 글을 series_order 순으로 묶고 이전·다음 편을 연결한다."""
+    groups = {}
+    for p in posts:
+        p["series_info"] = None
+        if p["series"]:
+            groups.setdefault(p["series"], []).append(p)
+    for name, items in groups.items():
+        # series_order 가 없거나 같으면 발행일, slug 순으로 안정 정렬한다.
+        items.sort(key=lambda x: (x["series_order"] or 9999, x["date"], x["slug"]))
+        group_total = len(items)
+        for i, p in enumerate(items):
+            total = p["series_total"] or group_total
+            p["series_info"] = {
+                "name": name,
+                "index": i + 1,
+                "total": max(total, group_total),
+                "items": items,
+                "prev": items[i - 1] if i > 0 else None,
+                "next": items[i + 1] if i + 1 < group_total else None,
+            }
+
+
+def series_nav(post, place="top"):
+    """글 위·아래에 넣는 시리즈 묶음 박스. series 가 없으면 빈 문자열."""
+    info = post.get("series_info")
+    if not info:
+        return ""
+    items, index, total = info["items"], info["index"], info["total"]
+
+    rows = []
+    for i, p in enumerate(items, 1):
+        if p["slug"] == post["slug"]:
+            rows.append(
+                f'<li class="series__item series__item--current" aria-current="page">'
+                f'<span class="series__num">{i}</span>'
+                f'<span class="series__title">{e(p["title"])}</span>'
+                f'<span class="series__now">지금 읽는 글</span></li>'
+            )
+        else:
+            rows.append(
+                f'<li class="series__item"><a href="/posts/{p["slug"]}/">'
+                f'<span class="series__num">{i}</span>'
+                f'<span class="series__title">{e(p["title"])}</span></a></li>'
+            )
+    # 아직 발행되지 않은 회차는 짧게 예고만 한다(최대 2편 + 나머지 편수).
+    # 상단 박스는 이미 올라온 글만 보여 본문 시작을 가리지 않는다.
+    soon = total - len(items) if place != "top" else 0
+    for k in range(min(soon, 2)):
+        rows.append(
+            f'<li class="series__item series__item--soon">'
+            f'<span class="series__num">{len(items) + k + 1}</span>'
+            f'<span class="series__title">준비 중</span></li>'
+        )
+    if soon > 2:
+        rows.append(
+            f'<li class="series__item series__item--soon series__item--more">'
+            f'<span class="series__num">…</span>'
+            f'<span class="series__title">그 외 {soon - 2}편 준비 중</span></li>'
+        )
+    ol = '<ol class="series__list">' + "".join(rows) + "</ol>"
+
+    # 상단 박스는 목록이 길면 접어 두어 본문 시작을 가리지 않게 한다.
+    if place == "top" and len(rows) > 4:
+        ol = (f'<details class="series__more"><summary>전체 목차 보기 — {len(items)}편 발행 / {total}편 예정</summary>'
+              f'{ol}</details>')
+
+    prev, nxt = info["prev"], info["next"]
+    if prev:
+        prev_html = (f'<a class="series__pager-btn" href="/posts/{prev["slug"]}/">'
+                     f'<span class="series__pager-label">← 이전 편</span>'
+                     f'<span class="series__pager-title">{e(prev["title"])}</span></a>')
+    else:
+        prev_html = ('<span class="series__pager-btn series__pager-btn--off">'
+                     '<span class="series__pager-label">← 이전 편</span>'
+                     '<span class="series__pager-title">이 시리즈의 첫 글입니다</span></span>')
+    if nxt:
+        nxt_html = (f'<a class="series__pager-btn series__pager-btn--next" href="/posts/{nxt["slug"]}/">'
+                    f'<span class="series__pager-label">다음 편 →</span>'
+                    f'<span class="series__pager-title">{e(nxt["title"])}</span></a>')
+    else:
+        nxt_html = ('<span class="series__pager-btn series__pager-btn--next series__pager-btn--off">'
+                    '<span class="series__pager-label">다음 편 →</span>'
+                    '<span class="series__pager-title">다음 편 준비 중</span></span>')
+
+    return f"""<nav class="series series--{place}" aria-label="시리즈: {e(info['name'])}">
+  <div class="series__head">
+    <span class="series__badge">시리즈</span>
+    <p class="series__name">{e(info['name'])}</p>
+    <span class="series__count"><strong>{index}</strong> / {total}</span>
+  </div>
+  {ol}
+  <div class="series__pager">
+    {prev_html}
+    {nxt_html}
+  </div>
+</nav>"""
 
 
 def load_page(name):
@@ -868,6 +979,12 @@ def build_post(post, posts):
         "mainEntityOfPage": {"@type": "WebPage", "@id": f'{SITE["base_url"]}/posts/{post["slug"]}/'},
         "articleSection": cat["name"],
         "keywords": ", ".join(post["tags"]) if post["tags"] else cat["name"],
+        **({"isPartOf": {
+            "@type": "CreativeWorkSeries",
+            "name": post["series_info"]["name"],
+            "position": post["series_info"]["index"],
+            "numberOfItems": post["series_info"]["total"],
+        }} if post.get("series_info") else {}),
     }) + faq_ld + jsonld({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -898,10 +1015,12 @@ def build_post(post, posts):
     </div>
   </header>
   <figure class="post__cover"><img src="/assets/img/posts/{post['slug']}.png{IMG_Q}" alt="{e(post['title'])} 표지" width="1200" height="630" decoding="async"></figure>
+      {series_nav(post, 'top')}
       {toc}
       <div class="prose">
 {post['html']}
       </div>
+      {series_nav(post, 'bottom')}
       {video}
       <div class="share">
         <span class="share__label">이 글이 도움이 됐다면</span>
