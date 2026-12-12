@@ -662,7 +662,8 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 520px) {
   .series__pager { grid-template-columns: 1fr; }
   .series__pager-btn--next { align-items: flex-start; text-align: left; }
-  .series__now { font-size: 11px; }
+  /* 좁은 화면에서는 현재 글 표시를 배경색으로만 해서 제목이 길게 두 줄로 늘어난다. */
+  .series__now { display: none; }
 }
 
 @media (max-width: 420px) {
