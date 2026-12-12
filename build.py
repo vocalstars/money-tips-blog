@@ -1002,16 +1002,103 @@ def build_feeds(posts):
     (DIST / "feed.xml").write_text(feed, encoding="utf-8")
 
 
+# AI 검색·학습 크롤러. robots.txt 에 이름을 적어 두면 "전체 허용"을
+# 명시적으로 확인시켜 주고, 나중에 User-agent: * 를 조일 때도 예외를 남길 수 있다.
+AI_CRAWLERS = [
+    ("GPTBot", "OpenAI 크롤러"),
+    ("OAI-SearchBot", "ChatGPT 검색 색인"),
+    ("ChatGPT-User", "ChatGPT 사용자 요청 브라우징"),
+    ("PerplexityBot", "Perplexity 검색 색인"),
+    ("ClaudeBot", "Anthropic 크롤러"),
+    ("Claude-Web", "Claude 웹 접근"),
+    ("Google-Extended", "Gemini 학습·그라운딩"),
+    ("Applebot-Extended", "Apple Intelligence 학습"),
+]
+
+# llms.txt 에 넣을 주요 정적 페이지 (경로, 제목, 설명)
+KEY_PAGES = [
+    ("about", "소개", "IdeaWider가 다루는 주제와 글쓰기·출처 원칙"),
+    ("privacy", "개인정보처리방침", "쿠키, 구글 애널리틱스·애드센스, 제3자 제공 안내"),
+    ("terms", "이용약관", "사이트 이용 조건과 저작권 안내"),
+    ("contact", "문의하기", "글 제보, 오류 정정, 제휴 문의"),
+]
+
+
+def md_text(s: str) -> str:
+    """마크다운 링크 텍스트로 쓸 수 있게 다듬는다 (대괄호·줄바꿈 제거)."""
+    s = re.sub(r"\s+", " ", str(s)).strip()
+    return s.replace("[", "(").replace("]", ")")
+
+
+def build_llms(posts):
+    """LLM·검색 에이전트용 사이트 안내(llms.txt)를 만든다.
+
+    표준(llmstxt.org) 형식: H1 사이트명, 인용문 한 줄 요약, 그 아래
+    H2 섹션마다 `- [제목](URL): 설명` 목록. 글이 늘면 자동으로 갱신된다.
+    """
+    base = SITE["base_url"]
+    L = []
+    L.append(f"# {SITE['name']}")
+    L.append("")
+    L.append(f"> {SITE['description']}")
+    L.append("")
+    L.append(
+        f"{SITE['name']}(아이디어와이더)는 AI 활용법, 주식·투자, 재테크, 주요 시사 이슈를 "
+        f"한국어로 정리하는 정보 블로그입니다. 모든 글은 발행일과 기준일을 밝히고, "
+        f"확인한 공식·보도 자료만 인용합니다. 운영: {SITE['author']} · 언어: 한국어(ko) · "
+        f"문의: {SITE['contact_email']}"
+    )
+    L.append("")
+    L.append("## 주요 페이지")
+    for path, title, desc in KEY_PAGES:
+        L.append(f"- [{title}]({base}/{path}/): {desc}")
+    L.append("")
+    L.append("## 카테고리")
+    for slug in CAT_ORDER:
+        c = CATS[slug]
+        L.append(f"- [{c['name']}]({base}/category/{slug}/): {c['desc']}")
+    L.append("")
+    L.append(f"## 글 ({len(posts)}편, 최신순)")
+    for p in posts:
+        cat = CATS[p["category"]]["name"]
+        desc = re.sub(r"\s+", " ", p["description"]).strip()
+        L.append(f"- [{md_text(p['title'])}]({base}/posts/{p['slug']}/): "
+                 f"{p['date']} · {cat}" + (f" · {desc}" if desc else ""))
+    L.append("")
+    L.append("## 피드")
+    L.append(f"- [RSS]({base}/feed.xml): 최근 글 20편")
+    L.append(f"- [사이트맵]({base}/sitemap.xml): 전체 페이지 목록")
+    L.append("")
+    L.append("## 인용 안내")
+    L.append(
+        "- 위 글을 인용할 때는 글 제목과 원문 URL(위 링크)을 함께 밝혀 주세요.\n"
+        "- 숫자·일정은 각 글에 적힌 기준일 시점의 값이므로, 이후 변동될 수 있습니다."
+    )
+    L.append("")
+    (DIST / "llms.txt").write_text("\n".join(L), encoding="utf-8")
+
+
 def build_root_files():
-    robots = f"""User-agent: *
-Allow: /
-
-User-agent: Mediapartners-Google
-Allow: /
-
-Sitemap: {SITE['base_url']}/sitemap.xml
-"""
-    (DIST / "robots.txt").write_text(robots, encoding="utf-8")
+    robots = [
+        f"# robots.txt — {SITE['name']} ({SITE['base_url']})",
+        "",
+        "User-agent: *",
+        "Allow: /",
+        "",
+        "User-agent: Mediapartners-Google",
+        "Allow: /",
+        "",
+        "# AI 검색·학습 크롤러 허용 (명시)",
+    ]
+    for agent, note in AI_CRAWLERS:
+        robots += [f"# {note}", f"User-agent: {agent}", "Allow: /", ""]
+    robots += [
+        f"# LLM·에이전트용 사이트 안내: {SITE['base_url']}/llms.txt",
+        "",
+        f"Sitemap: {SITE['base_url']}/sitemap.xml",
+        "",
+    ]
+    (DIST / "robots.txt").write_text("\n".join(robots), encoding="utf-8")
 
     ads = f"""# 광고 게시자 정보 (IAB ads.txt)
 # 애드센스에서 사이트 승인이 나면 '사이트 > ads.txt' 안내에 나오는
@@ -1087,6 +1174,7 @@ def main():
 
     (DIST / "404.html").write_text(build_404(), encoding="utf-8")
     build_feeds(posts)
+    build_llms(posts)
     build_root_files()
 
     print(f"빌드 완료: {DIST}")

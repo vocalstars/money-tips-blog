@@ -1,7 +1,44 @@
+# robots.txt — IdeaWider (https://ideawider.pages.dev)
+
 User-agent: *
 Allow: /
 
 User-agent: Mediapartners-Google
 Allow: /
+
+# AI 검색·학습 크롤러 허용 (명시)
+# OpenAI 크롤러
+User-agent: GPTBot
+Allow: /
+
+# ChatGPT 검색 색인
+User-agent: OAI-SearchBot
+Allow: /
+
+# ChatGPT 사용자 요청 브라우징
+User-agent: ChatGPT-User
+Allow: /
+
+# Perplexity 검색 색인
+User-agent: PerplexityBot
+Allow: /
+
+# Anthropic 크롤러
+User-agent: ClaudeBot
+Allow: /
+
+# Claude 웹 접근
+User-agent: Claude-Web
+Allow: /
+
+# Gemini 학습·그라운딩
+User-agent: Google-Extended
+Allow: /
+
+# Apple Intelligence 학습
+User-agent: Applebot-Extended
+Allow: /
+
+# LLM·에이전트용 사이트 안내: https://ideawider.pages.dev/llms.txt
 
 Sitemap: https://ideawider.pages.dev/sitemap.xml
