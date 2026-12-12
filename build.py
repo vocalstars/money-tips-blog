@@ -29,6 +29,24 @@ CONTENT = ROOT / "content"
 STATIC = ROOT / "static"
 DIST = ROOT / "dist"
 FONT_PATH = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.otf"
+# 빌드 환경에 따라 같은 글꼴이 .otf 로 없고 .ttf 로만 있는 경우가 있어, 있는 것을 쓴다.
+# 둘 다 없으면 기본 글꼴로 떨어져 한글이 네모로 그려지므로 순서대로 확인한다.
+FONT_CANDIDATES = (
+    FONT_PATH,
+    "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+)
+
+
+def load_font(size):
+    """표지·기본 OG 이미지에 쓸 한글 글꼴. 못 찾으면 기본 글꼴(영문만)."""
+    from PIL import ImageFont
+    for path in FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(path, size)
+        except Exception:
+            continue
+    return ImageFont.load_default()
 
 # 표지 디자인 판(레이아웃·여백)이 바뀌면 올린다. 이미지 주소의 ?v= 값에 들어가
 # 1년 캐시(immutable)에 남은 예전 표지를 방문자 브라우저에서 갈아치운다.
@@ -354,10 +372,7 @@ def make_cover(post, path: Path, force=False):
     draw.ellipse([-160, H - 260, 320, H + 180], fill=(255, 255, 255, 18))
 
     def font(size):
-        try:
-            return ImageFont.truetype(FONT_PATH, size)
-        except Exception:
-            return ImageFont.load_default()
+        return load_font(size)
 
     # 카드에서는 표지를 16:9보다 좁은 상자에 cover로 채우기 때문에 좌우가 조금
     # 잘린다. 글자와 요소는 좌우 PAD 안쪽에만 두어 어떤 화면에서도 잘리지 않게 한다.
@@ -420,11 +435,8 @@ def make_og_default(path: Path):
         f = y / H
         draw.line([(0, y), (W, y)], fill=(int(15 - 8 * f), int(118 - 100 * f), int(110 - 90 * f)))
     draw.ellipse([W - 420, -220, W + 120, 320], fill=(255, 255, 255, 22))
-    try:
-        f1 = ImageFont.truetype(FONT_PATH, 96)
-        f2 = ImageFont.truetype(FONT_PATH, 40)
-    except Exception:
-        f1 = f2 = ImageFont.load_default()
+    f1 = load_font(96)
+    f2 = load_font(40)
     draw.text((90, 210), SITE["name"], font=f1, fill=(255, 255, 255))
     draw.text((90, 340), SITE["tagline"], font=f2, fill=(255, 255, 255, 220))
     path.parent.mkdir(parents=True, exist_ok=True)
