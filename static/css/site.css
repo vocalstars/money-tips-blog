@@ -478,6 +478,10 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 광고 자리 — 승인 전에는 빈 여백으로만 둔다 */
 .ad-slot { display: block; width: 100%; }
 .ad-slot--leaderboard { min-height: 90px; margin: 6px 0 30px; }
+/* 애드센스 코드를 넣기 전(:empty)에는 빈 자리를 예약하지 않는다. 예약해 두면
+   광고 차단 환경에서는 0이 되고 아니면 큰 빈 여백이 생겨 목록 간격이 들쭉날쭉해진다.
+   광고 코드를 넣으면 자식 요소가 생기면서 아래 규칙이 적용되지 않는다. */
+.ad-slot--leaderboard:empty { min-height: 0; margin: 0; }
 .ad-slot--in-article { min-height: 200px; margin: 30px 0 10px; }
 .ad-slot--sidebar { min-height: 250px; }
 
